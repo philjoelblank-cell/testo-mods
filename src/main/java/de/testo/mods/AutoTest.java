@@ -1220,9 +1220,11 @@ public final class AutoTest {
 			});
 		}
 		when("bug reload done", () -> mc.getOverlay() == null, () -> { }); // switches can rebuild the textures
-		command("fill 40 199 -5 61 199 16 minecraft:smooth_stone");
-		command("fill 40 200 -5 61 206 16 minecraft:air");
-		command("tp @p 50.5 200 5.5 0 10");
+		// a platform high up right where the player is (only loaded chunks can be changed)
+		command("fill ~-10 199 ~-10 ~10 199 ~10 minecraft:smooth_stone");
+		command("fill ~-10 200 ~-10 ~10 206 ~10 minecraft:air");
+		command("tp @p ~ 200 ~ 0 10");
+		bugStep("on platform", 10, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST platform y={} water={}", (int) mc.player.getY(), mc.player.isInWater()));
 		command("gamemode survival");
 		command("effect give @p minecraft:resistance infinite 4 true");
 		command("effect give @p minecraft:fire_resistance infinite 0 true");
@@ -1343,14 +1345,14 @@ public final class AutoTest {
 		command("kill @e[type=item]");
 		command("clear @p");
 		command("gamemode creative");
-		command("tp @p 50.5 200 5.5 0 10");
+		command("tp @p ~ 200 ~ 0 10");
 		// Ancient Debris: glowing frame in the world (lives in the mod's own small pack)
 		bugStep("debris on", 5, () -> {
 			PackMixerConfig.settings().ancientDebris = true;
 			PackBuilder.rebuildAndApply();
 		});
 		when("debris reloaded", () -> mc.getOverlay() == null, () -> { });
-		command("fill 48 200 9 52 201 9 minecraft:ancient_debris");
+		command("fill ~-2 200 ~4 ~2 201 ~4 minecraft:ancient_debris");
 		bugStep("debris look", 20, () -> {
 			mc.options.setCameraType(CameraType.FIRST_PERSON);
 			mc.player.setYRot(0);
@@ -1360,7 +1362,7 @@ public final class AutoTest {
 				mc.getResourceManager().getResource(net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/ancient_debris_side.png"))
 						.map(r -> r.sourcePackId()).orElse("none")));
 		shot("bug_ancient_debris");
-		command("fill 48 200 9 52 201 9 minecraft:air");
+		command("fill ~-2 200 ~4 ~2 201 ~4 minecraft:air");
 		// Studio: paint the totem, save, then it must be the totem in the game
 		bugStep("studio paint", 15, () -> {
 			StudioScreen studio = new StudioScreen(null);
