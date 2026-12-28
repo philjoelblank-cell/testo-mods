@@ -1316,6 +1316,43 @@ final class AutoTest {
 		command("clear @p");
 		command("gamemode creative");
 		command("tp @p 50.5 200 5.5 0 10");
+		// Ancient Debris: glowing frame in the world (lives in the mod's own small pack)
+		bugStep("debris on", 5, () -> {
+			PackMixerConfig.settings().ancientDebris = true;
+			PackBuilder.rebuildAndApply();
+		});
+		when("debris reloaded", () -> mc.getOverlay() == null, () -> { });
+		command("fill 48 200 9 52 201 9 minecraft:ancient_debris");
+		bugStep("debris look", 20, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(20);
+		});
+		bugStep("debris log", 2, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST debris from={}",
+				mc.getResourceManager().getResource(net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/ancient_debris_side.png"))
+						.map(r -> r.sourcePackId()).orElse("none")));
+		shot("bug_ancient_debris");
+		command("fill 48 200 9 52 201 9 minecraft:air");
+		// Studio: paint the totem, save, then it must be the totem in the game
+		bugStep("studio paint", 15, () -> {
+			StudioScreen st = new StudioScreen(null);
+			mc.setScreen(st);
+			st.testPaint();
+			PackMixerClient.LOGGER.info("autotest: BUGTEST studio {}", st.testInfo());
+			st.testSave();
+		});
+		shot("bug_studio");
+		when("studio reloaded", () -> mc.getOverlay() == null, () -> { });
+		bugStep("studio log", 5, () -> {
+			mc.setScreen(null);
+			PackMixerClient.LOGGER.info("autotest: BUGTEST studio totem from={} (want {})",
+					mc.getResourceManager().getResource(net.minecraft.resources.Identifier.withDefaultNamespace("textures/item/totem_of_undying.png"))
+							.map(r -> r.sourcePackId()).orElse("none"), PackMixerConfig.OUTPUT_PACK_ID);
+		});
+		command("item replace entity @p weapon.mainhand with totem_of_undying");
+		bugStep("studio hand", 20, () -> mc.player.setXRot(10));
+		shot("bug_studio_totem");
+		command("clear @p");
 	}
 
 	/** Testo Mods: only the Mods page, every mod there, none of the Testo Styles parts. */

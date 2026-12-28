@@ -174,7 +174,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 		PackMixerSettingsScreen all = new PackMixerSettingsScreen(null);
 		for (Entry e : all.settingsEntries) {
 			// Testo Mods: no texture packs, phone, menu background or profiles of Testo Styles
-			if (PackMixerClient.MODS_ONLY && java.util.Set.of("packmixer", "background", "profiles").contains(e.id)) continue;
+			if (PackMixerClient.MODS_ONLY && java.util.Set.of("packmixer", "background", "profiles", "live_sky").contains(e.id)) continue;
 			if (e.icon() != null) e.icon().preload();
 			String d = tr("packmixer.feature." + e.id + ".short");
 			if (d.startsWith("packmixer.")) d = e.value != null ? e.value.get() : "";
