@@ -1203,6 +1203,22 @@ public final class AutoTest {
 		PackMixerConfig.Settings st = PackMixerConfig.settings();
 		java.util.List<PackMixerSettingsScreen.Mod> mods = new java.util.ArrayList<>(PackMixerSettingsScreen.mods());
 		step("bug list", 2, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST {} mods", mods.size()));
+		// a fire block before this mod has loaded anything again: how the game itself draws fire on this computer
+		command("fill ~-10 199 ~-10 ~10 199 ~10 minecraft:smooth_stone");
+		command("fill ~-10 200 ~-10 ~10 206 ~10 minecraft:air");
+		command("tp @p ~ 200 ~ 0 10");
+		command("setblock ~1 ~ ~3 minecraft:fire");
+		bugStep("fire block first", 20, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(10);
+		});
+		shot("bug_fireblock_first");
+		bugStep("fire block first 2", 7, () -> { });
+		shot("bug_fireblock_first2");
+		bugStep("fire block first 3", 7, () -> { });
+		shot("bug_fireblock_first3");
+		command("setblock ~1 ~ ~3 minecraft:air");
 		bugStep("hub", 20, () -> mc.setScreen(new HubScreen(null)));
 		shot("bug_hub");
 		for (PackMixerSettingsScreen.Mod m : mods) {
