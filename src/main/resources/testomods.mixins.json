@@ -21,8 +21,6 @@
     "HitCrosshairMixin",
     "ItemStackFoilMixin",
     "ParticleSizeMixin",
-    "AvatarCapeMixin",
-    "PlayerModelEmoteMixin",
     "TabBadgeMixin",
     "ItemEntityRendererMixin",
     "KeyMappingAccessor",

@@ -1,6 +1,6 @@
 # Testo Mods
 
-Die Mods aus **Testo Styles** als eigene Mod – ohne Texturen, Cosmetics und Handy. Made by Testo.
+Die Mods aus **Testo Styles** als eigene Mod, mit dem **Testo Handy** – ohne Texturen und Cosmetics. Made by Testo.
 
 **Minecraft 1.21.11 · Fabric + Fabric API**
 
@@ -11,9 +11,12 @@ Treffer-Fadenkreuz, Spinnennetze, Low Shield, wenig Partikel, keine Explosionen,
 Partikel, kleines Feuer, Abzeichen, Antiker Schrott, Item-Position, Verzauberungs-Glanz, Items am Boden, Haltbarkeits-Schutz,
 Drop-Schutz, kein Wegwerfen aus der Hotbar, Studio und Totem Pop.
 
+**Testo Handy** (Taste **H**): Kontakte, Nachrichten mit Fotos, Kamera, Galerie, Snap und FaceTime – auch mit Spielern auf anderen Servern und mit Testo-Styles-Spielern. Für Anrufe braucht ihr beide Simple Voice Chat.
+
 ## Benutzen
 
-- **K** öffnet das Menü, **C** zoomt (beides unter Steuerung änderbar).
+- **K** öffnet das Menü, **C** zoomt, **H** holt das Handy raus (alles unter Steuerung änderbar).
+- Auto-Update ist an und lässt sich im Menü unter „Auto-Update“ ausschalten.
 - Nicht zusammen mit Testo Styles benutzen: dort sind die Mods schon drin. Minecraft startet sonst mit einem Hinweis nicht.
 
 ## Bauen

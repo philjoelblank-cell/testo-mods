@@ -707,15 +707,30 @@ public class HubScreen extends Screen implements Backdrop.Still {
 	}
 
 	private int navPitch() {
-		return Math.min(26, (y1 - y0 - 34 - 34) / (PackMixerClient.MODS_ONLY ? 1 : Page.values().length));
+		return Math.min(26, (y1 - y0 - 34 - 34) / (PackMixerClient.MODS_ONLY ? 2 : Page.values().length));
 	}
 
 	private int navTarget() {
-		return y0 + 40 + (PackMixerClient.MODS_ONLY ? 0 : page.ordinal()) * navPitch();
+		return y0 + 40 + navIndex(page) * navPitch();
+	}
+
+	/** Testo Mods has two pages: the mods and the phone. */
+	private static boolean shown(Page p) {
+		return !PackMixerClient.MODS_ONLY || p == Page.MODS || p == Page.PHONE;
+	}
+
+	private static int navIndex(Page p) {
+		if (!PackMixerClient.MODS_ONLY) return p.ordinal();
+		int i = 0;
+		for (Page q : Page.values()) {
+			if (q == p) return i;
+			if (shown(q)) i++;
+		}
+		return 0;
 	}
 
 	private void go(Page p) {
-		if (PackMixerClient.MODS_ONLY && p != Page.MODS) return;
+		if (!shown(p)) return;
 		if (p == Page.TEXTURES) {
 			this.minecraft.setScreen(new PackMixerScreen(this));
 			return;
@@ -744,10 +759,10 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		px1 = px0 = 0;
 		scrollArea(0, 0, 0, 0);
 		int pitch = navPitch();
-		if (PackMixerClient.MODS_ONLY) page = Page.MODS; // Testo Mods: only the mods
+		if (PackMixerClient.MODS_ONLY && page != Page.MODS) page = Page.MODS; // Testo Mods: the mods (the phone opens on its own)
 		for (Page p : Page.values()) {
-			if (PackMixerClient.MODS_ONLY && p != Page.MODS) continue;
-			add(new Nav(p, x0 + 6, y0 + 40 + (PackMixerClient.MODS_ONLY ? 0 : p.ordinal()) * pitch, cx0 - x0 - 12, Math.min(22, pitch - 2)));
+			if (!shown(p)) continue;
+			add(new Nav(p, x0 + 6, y0 + 40 + navIndex(p) * pitch, cx0 - x0 - 12, Math.min(22, pitch - 2)));
 		}
 		if (shellOf != null) return;
 		add(new Btn("close", cx1 - 24, cy0 + 8, 16, 16, "close", null, 0, this::onClose)).tip = UiKit.t("close");

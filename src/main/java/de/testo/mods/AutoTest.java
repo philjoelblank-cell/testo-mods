@@ -3597,6 +3597,13 @@ final class AutoTest {
 		step("settle", QUICK ? 60 : 200, () -> { });
 		if (QUICK && PackMixerClient.MODS_ONLY) { // Testo Mods: the mods menu and the mods themselves
 			modsOnlyTest(mc);
+			step("tm phone", 30, () -> {
+				var pc = de.testo.mods.phone.mc.PhoneClient.get();
+				PackMixerClient.LOGGER.info("autotest: TESTOMODS phone={} on={}", pc != null, PackMixerConfig.settings().phone);
+				if (pc != null) pc.open();
+			});
+			shot("tm_phone");
+			step("tm phone close", 10, () -> mc.setScreen(null));
 			cobwebTest(mc);
 			crystalGlowTest(mc);
 			invseeTest(mc);

@@ -3,7 +3,7 @@
 	"id": "testo_mods",
 	"version": "${version}",
 	"name": "Testo Mods",
-	"description": "Testo Mods – die Mods aus Testo Styles ohne Texturen und Cosmetics: InvSee, Crystal Glow, Pop Chams, Treffer-Effekte, Zoom, Fullbright und mehr. Made by Testo.",
+	"description": "Testo Mods – die Mods aus Testo Styles ohne Texturen und Cosmetics, mit dem Testo Handy: InvSee, Crystal Glow, Pop Chams, Treffer-Effekte, Zoom, Fullbright, Handy mit FaceTime und mehr. Made by Testo.",
 	"authors": [
 		"Testo"
 	],
@@ -13,6 +13,9 @@
 	"entrypoints": {
 		"client": [
 			"de.testo.mods.PackMixerClient"
+		],
+		"voicechat": [
+			"de.testo.mods.phone.mc.voice.PhoneVoicePlugin"
 		]
 	},
 	"depends": {
@@ -26,5 +29,8 @@
 	],
 	"breaks": {
 		"testohd_styles": "*"
+	},
+	"suggests": {
+		"voicechat": "*"
 	}
 }

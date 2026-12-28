@@ -37,8 +37,7 @@ public class PackMixerClient implements ClientModInitializer {
 				"key.testomods.open", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_K, category));
 		Features.zoomKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
 				"key.testomods.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
-		Cosmetics.init(); // nothing is chosen in Testo Mods: kept so every hook finds what it expects
-		PackMixerConfig.settings().phone = false;
+		de.testo.mods.phone.mc.PhoneClient.init(); // Testo Handy: contacts, messages, photos, FaceTime
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Updater.checkAsync()); // only if Auto-Update is on
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
@@ -53,6 +52,7 @@ public class PackMixerClient implements ClientModInitializer {
 			CrystalSound.tick(client);
 			CrystalAnim.tick(client);
 			HitCrosshair.tick(client);
+			CosmeticSync.tick(client); // only to know who else uses Testo (Badges) – no cosmetics in Testo Mods
 			Updater.tick(client);
 			while (openKey.consumeClick()) {
 				if (client.screen == null) {
