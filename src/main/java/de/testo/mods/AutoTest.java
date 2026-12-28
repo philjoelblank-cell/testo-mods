@@ -1253,11 +1253,15 @@ final class AutoTest {
 		shot("bug_loot_hand");
 		command("kill @e[type=item]");
 		// fire with low fire
-		bugStep("low fire on", 2, () -> st.lowFire = true);
 		command("setblock ~ ~ ~ minecraft:fire");
 		bugStep("fire", 20, () -> { });
+		shot("bug_fire_normal"); // the same fire without the mod, to compare
+		bugStep("low fire on", 2, () -> st.lowFire = true);
 		shot("bug_low_fire");
+		command("setblock ~ ~ ~ minecraft:water"); // put the fire out, so the next pictures are clear
+		bugStep("fire out", 10, () -> { });
 		command("setblock ~ ~ ~ minecraft:air");
+		bugStep("dry", 30, () -> { });
 		bugStep("low fire off", 2, () -> st.lowFire = false);
 		// shield with low shield
 		command("item replace entity @p weapon.offhand with minecraft:shield");
