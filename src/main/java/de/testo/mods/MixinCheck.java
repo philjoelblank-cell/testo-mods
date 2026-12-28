@@ -119,10 +119,15 @@ final class MixinCheck {
 			if (kind.equals("NEW") && in instanceof TypeInsnNode t && t.getOpcode() == org.objectweb.asm.Opcodes.NEW && t.desc.equals(owner)) n++;
 			else if (kind.equals("FIELD") && in instanceof FieldInsnNode f && f.name.equals(name) && (desc == null || f.desc.equals(desc))
 					&& (owner == null || f.owner.equals(owner))) n++;
-			else if (kind.startsWith("INVOKE") && in instanceof MethodInsnNode mi && mi.name.equals(name) && (desc == null || mi.desc.equals(desc))
+			else if (kind.startsWith("INVOKE") && in instanceof MethodInsnNode mi && nameMatches(mi.name, name) && (desc == null || mi.desc.equals(desc))
 					&& (owner == null || mi.owner.equals(owner))) n++;
 		}
 		return n;
+	}
+
+	/** "update*" in a target means every name that starts with "update". */
+	private static boolean nameMatches(String name, String want) {
+		return want.endsWith("*") ? name.startsWith(want.substring(0, want.length() - 1)) : name.equals(want);
 	}
 
 	private static List<MethodNode> find(ClassNode target, String spec) {
@@ -153,7 +158,7 @@ final class MixinCheck {
 				if (in instanceof MethodInsnNode mi && (mi.owner.startsWith("com/mojang") || mi.owner.startsWith("net/minecraft")))
 					calls.add(mi.owner.substring(mi.owner.lastIndexOf('/') + 1) + "." + mi.name + mi.desc.replaceAll("L[a-z/]*/([A-Za-z$]+);", "$1;"));
 			String s = String.join(" ", calls);
-			log("MIXINCHECK class {} method {}{} calls: {}", c.name, m.name, m.desc, s.length() > 900 ? s.substring(0, 900) + " …" : s);
+			log("MIXINCHECK class {} method {}{}{} calls: {}", c.name, (m.access & org.objectweb.asm.Opcodes.ACC_STATIC) != 0 ? "static " : "", m.name, m.desc, s.length() > 900 ? s.substring(0, 900) + " …" : s);
 		}
 	}
 
