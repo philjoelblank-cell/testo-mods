@@ -42,6 +42,7 @@ loom {
 		client {
 			if (project.hasProperty("testohd_autotest")) {
 				vmArg "-Dtestohd.autotest=true"
+				vmArg "-Dmixin.debug.countInjections=true" // test: every mixin must really reach its place in the game
 				if (project.hasProperty("testohd_trailer")) vmArg "-Dtestohd.trailer=true"
 				if (project.hasProperty("testohd_look")) vmArg "-Dtestohd.look=" + (project.property("testohd_look") ?: "true")
 				if (project.hasProperty("testohd_quick")) vmArg "-Dtestohd.quick=true"

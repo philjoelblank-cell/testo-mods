@@ -39,6 +39,11 @@ public class PackMixerClient implements ClientModInitializer {
 				"key.testomods.zoom", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category));
 		de.testo.mods.phone.mc.PhoneClient.init(); // Testo Handy: contacts, messages, photos, FaceTime
 		ClientLifecycleEvents.CLIENT_STARTED.register(client -> Updater.checkAsync()); // only if Auto-Update is on
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> {
+			// the mod's own small pack (Ancient Debris, Cobweb, Studio): quick reloads, rebuilt after an update
+			QuickReload.started(client.getResourcePackDirectory().resolve(PackMixerConfig.OUTPUT_PACK_NAME));
+			PackBuilder.rebuildAfterUpdate();
+		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(client -> {
 			PreviewCache.pump(6_000_000L); // finished menu pictures, at most 6 ms per tick
@@ -52,6 +57,7 @@ public class PackMixerClient implements ClientModInitializer {
 			CrystalSound.tick(client);
 			CrystalAnim.tick(client);
 			HitCrosshair.tick(client);
+			QuickReload.tick(client); // fonts look up their pictures again after a quick reload
 			CosmeticSync.tick(client); // only to know who else uses Testo (Badges) – no cosmetics in Testo Mods
 			Updater.tick(client);
 			while (openKey.consumeClick()) {
