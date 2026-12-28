@@ -21,7 +21,7 @@ import java.util.function.BooleanSupplier;
  * the menus at every GUI scale and the packs / skies / cosmetics in a real world). Does nothing for players.
  */
 final class AutoTest {
-	static final boolean ENABLED = Boolean.getBoolean("testohd.autotest");
+	public static final boolean ENABLED = Boolean.getBoolean("testohd.autotest");
 	/** Only the 3D cosmetics (fast check while building them). */
 	static final boolean QUICK = Boolean.getBoolean("testohd.quick");
 	/** Only record the trailer as a 1080p 60 fps video (frame by frame, nothing skipped). */
@@ -1196,6 +1196,9 @@ final class AutoTest {
 	}
 
 	/** Testo Mods bug hunt: every page, every switch, the features in the world. */
+	/** Low fire test: how often the flames were moved (mixin reached). */
+	public static int fireCalls;
+
 	private static void bugTest(Minecraft mc) {
 		PackMixerConfig.Settings st = PackMixerConfig.settings();
 		java.util.List<PackMixerSettingsScreen.Mod> mods = new java.util.ArrayList<>(PackMixerSettingsScreen.mods());
@@ -1269,8 +1272,19 @@ final class AutoTest {
 			}
 		});
 		shot("bug_fire_normal"); // the same fire without the mod, to compare
-		bugStep("low fire on", 2, () -> st.lowFire = true);
+		bugStep("fire normal 2", 7, () -> { });
+		shot("bug_fire_normal2");
+		bugStep("fire normal 3", 7, () -> { });
+		shot("bug_fire_normal3");
+		bugStep("low fire on", 2, () -> {
+			st.lowFire = true;
+			fireCalls = 0;
+		});
 		shot("bug_low_fire");
+		bugStep("low fire 2", 7, () -> { });
+		shot("bug_low_fire2");
+		bugStep("low fire 3", 7, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST low fire mixin calls={} (want > 0)", fireCalls));
+		shot("bug_low_fire3");
 		command("setblock ~ ~ ~ minecraft:water"); // put the fire out, so the next pictures are clear
 		bugStep("fire out", 10, () -> { });
 		command("setblock ~ ~ ~ minecraft:air");
