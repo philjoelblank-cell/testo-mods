@@ -1335,11 +1335,11 @@ final class AutoTest {
 		command("fill 48 200 9 52 201 9 minecraft:air");
 		// Studio: paint the totem, save, then it must be the totem in the game
 		bugStep("studio paint", 15, () -> {
-			StudioScreen st = new StudioScreen(null);
-			mc.setScreen(st);
-			st.testPaint();
-			PackMixerClient.LOGGER.info("autotest: BUGTEST studio {}", st.testInfo());
-			st.testSave();
+			StudioScreen studio = new StudioScreen(null);
+			mc.setScreen(studio);
+			studio.testPaint();
+			PackMixerClient.LOGGER.info("autotest: BUGTEST studio {}", studio.testInfo());
+			studio.testSave();
 		});
 		shot("bug_studio");
 		when("studio reloaded", () -> mc.getOverlay() == null, () -> { });
