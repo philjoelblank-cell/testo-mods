@@ -1216,6 +1216,9 @@ final class AutoTest {
 				if (m.on().getAsBoolean() != v) PackMixerClient.LOGGER.error("autotest: BUG toggle {} does not go back", m.id());
 			});
 		}
+		when("bug reload done", () -> mc.getOverlay() == null, () -> { }); // switches can rebuild the textures
+		command("fill 40 199 -5 61 199 16 minecraft:smooth_stone");
+		command("fill 40 200 -5 61 206 16 minecraft:air");
 		command("tp @p 50.5 200 5.5 0 10");
 		command("gamemode survival");
 		command("effect give @p minecraft:resistance infinite 4 true");
@@ -1225,6 +1228,7 @@ final class AutoTest {
 			mc.player.setYRot(0);
 			mc.player.setXRot(10);
 		});
+		when("bug reload done 2", () -> mc.getOverlay() == null, () -> { });
 		// zoom
 		bugStep("zoom", 20, () -> Features.zoomKey.setDown(true));
 		shot("bug_zoom");
@@ -3597,7 +3601,7 @@ final class AutoTest {
 			phoneRegression(mc);
 			return;
 		}
-		if (!TRAILER) titleSteps(mc);
+		if (!TRAILER && !PackMixerClient.MODS_ONLY) titleSteps(mc); // Testo Mods has no trailer
 		if (TRAILER) {
 			step("trailer german", 5, () -> { // the video in German, like the players see it
 				mc.getLanguageManager().setSelected("de_de");
@@ -3629,6 +3633,7 @@ final class AutoTest {
 			});
 			shot("mods_grid_" + t);
 		}
+		if (!PackMixerClient.MODS_ONLY) { // Testo Mods has no trailer
 		// the trailer, at a few moments
 		step("trailer open", 10, () -> {
 			TrailerScreen.testTime = 0.5f;
@@ -3644,10 +3649,12 @@ final class AutoTest {
 		});
 		shot("trailer_music");
 		step("trailer done", 2, () -> TrailerScreen.testTime = -1);
+		}
 		step("mods grid done", 2, () -> {
 			PackMixerSettingsScreen.openDetail = true;
 			mc.setScreen(null);
 		});
+		if (!PackMixerClient.MODS_ONLY) { // Testo Mods: no cosmetics menu
 		for (int scale : new int[]{2, 3, 4}) {
 			step("gui scale " + scale, 5, () -> {
 				mc.options.guiScale().set(scale);
@@ -3692,6 +3699,7 @@ final class AutoTest {
 				if (scale != 3) break;
 			}
 		}
+		}
 		// ---- in a world: one built-in pack for everything + cosmetics
 		step("gui scale back", 5, () -> {
 			mc.options.guiScale().set(0);
@@ -3699,6 +3707,7 @@ final class AutoTest {
 			mc.setScreen(null);
 		});
 		step("select pack", 5, () -> {
+			if (PackMixerClient.MODS_ONLY) return; // Testo Mods has no texture packs
 			Map<String, String> sel = new LinkedHashMap<>();
 			for (Category c : PackMixerConfig.loadCategories()) sel.put(c.id, c.id.equals("sky") ? "Testo Sunset"
 					: c.id.equals("mace") || c.id.equals("spear") || c.id.equals("armor") ? "Testo Onyx" : "Testo Midnight");
