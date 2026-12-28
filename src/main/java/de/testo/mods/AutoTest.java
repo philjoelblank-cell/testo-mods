@@ -20,7 +20,7 @@ import java.util.function.BooleanSupplier;
  * Automatic screenshot test, only active with {@code -Dtestohd.autotest=true} (used by the GitHub build to check
  * the menus at every GUI scale and the packs / skies / cosmetics in a real world). Does nothing for players.
  */
-final class AutoTest {
+public final class AutoTest {
 	public static final boolean ENABLED = Boolean.getBoolean("testohd.autotest");
 	/** Only the 3D cosmetics (fast check while building them). */
 	static final boolean QUICK = Boolean.getBoolean("testohd.quick");
