@@ -1254,13 +1254,27 @@ final class AutoTest {
 		command("kill @e[type=item]");
 		// fire with low fire
 		command("setblock ~ ~ ~ minecraft:fire");
+		command("setblock ~1 ~ ~3 minecraft:fire"); // a fire block in front: the same picture as the burning overlay
 		bugStep("fire", 20, () -> { });
+		bugStep("fire tex", 2, () -> {
+			for (String f : new String[]{"fire_0", "fire_1"}) {
+				var id = net.minecraft.resources.Identifier.withDefaultNamespace("textures/block/" + f + ".png");
+				var r = mc.getResourceManager().getResource(id);
+				PackMixerClient.LOGGER.info("autotest: BUGTEST fire texture {} from={}", f, r.map(x -> x.sourcePackId()).orElse("none"));
+				if (r.isPresent()) try (var in = r.get().open()) {
+					java.nio.file.Files.write(mc.gameDirectory.toPath().resolve("screenshots/bug_tex_" + f + ".png"), in.readAllBytes());
+				} catch (Exception e) {
+					PackMixerClient.LOGGER.warn("autotest: fire texture", e);
+				}
+			}
+		});
 		shot("bug_fire_normal"); // the same fire without the mod, to compare
 		bugStep("low fire on", 2, () -> st.lowFire = true);
 		shot("bug_low_fire");
 		command("setblock ~ ~ ~ minecraft:water"); // put the fire out, so the next pictures are clear
 		bugStep("fire out", 10, () -> { });
 		command("setblock ~ ~ ~ minecraft:air");
+		command("setblock ~1 ~ ~3 minecraft:air");
 		bugStep("dry", 30, () -> { });
 		bugStep("low fire off", 2, () -> st.lowFire = false);
 		// shield with low shield
