@@ -4454,8 +4454,14 @@ public final class AutoTest {
 		}
 	}
 
+	private static boolean mixinsChecked;
+
 	static void tick(Minecraft mc) {
 		if (!ENABLED) return;
+		if (!mixinsChecked) { // once: does every mixin of this mod really reach the game here?
+			mixinsChecked = true;
+			MixinCheck.run();
+		}
 		if (video != null && mc.level != null && mc.gui.overlay() == null) { // loading screens are left out
 			try {
 				clearToasts(mc); // no "recipe unlocked" popups in the video
