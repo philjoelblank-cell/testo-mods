@@ -1182,6 +1182,134 @@ final class AutoTest {
 
 	/** The Doom pack's own sky: storm by day, the vortex above, the eclipsed moon at night. */
 	/** The hit effects (also the mace one) in a strong colour each, in front of the player: are the colours strong? */
+	/** Runs something and writes every error into the log as BUG instead of stopping the test. */
+	private static void safe(String what, Runnable r) {
+		try {
+			r.run();
+		} catch (Throwable t) {
+			PackMixerClient.LOGGER.error("autotest: BUG {} -> {}", what, t.toString(), t);
+		}
+	}
+
+	private static void bugStep(String name, int wait, Runnable r) {
+		step("bug " + name, wait, () -> safe(name, r));
+	}
+
+	/** Testo Mods bug hunt: every page, every switch, the features in the world. */
+	private static void bugTest(Minecraft mc) {
+		PackMixerConfig.Settings st = PackMixerConfig.settings();
+		java.util.List<PackMixerSettingsScreen.Mod> mods = new java.util.ArrayList<>(PackMixerSettingsScreen.mods());
+		step("bug list", 2, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST {} mods", mods.size()));
+		bugStep("hub", 20, () -> mc.setScreen(new HubScreen(null)));
+		shot("bug_hub");
+		for (PackMixerSettingsScreen.Mod m : mods) {
+			bugStep("page " + m.id(), 12, () -> mc.setScreen(PackMixerSettingsScreen.page(new HubScreen(null), m.id())));
+			shot("bug_page_" + m.id());
+		}
+		bugStep("pages close", 4, () -> mc.setScreen(null));
+		for (PackMixerSettingsScreen.Mod m : mods) {
+			if (m.on() == null || m.set() == null || m.id().equals("auto_update")) continue;
+			bugStep("toggle " + m.id(), 3, () -> {
+				boolean v = m.on().getAsBoolean();
+				m.set().accept(!v);
+				m.set().accept(v);
+				if (m.on().getAsBoolean() != v) PackMixerClient.LOGGER.error("autotest: BUG toggle {} does not go back", m.id());
+			});
+		}
+		command("tp @p 50.5 200 5.5 0 10");
+		command("gamemode survival");
+		command("effect give @p minecraft:resistance infinite 4 true");
+		command("effect give @p minecraft:fire_resistance infinite 0 true");
+		bugStep("look", 10, () -> {
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			mc.player.setYRot(0);
+			mc.player.setXRot(10);
+		});
+		// zoom
+		bugStep("zoom", 20, () -> Features.zoomKey.setDown(true));
+		shot("bug_zoom");
+		bugStep("zoom off", 5, () -> Features.zoomKey.setDown(false));
+		// fullbright at night
+		command("time set 18000");
+		bugStep("fullbright", 20, () -> st.fullbright = true);
+		shot("bug_fullbright_night");
+		bugStep("fullbright off", 10, () -> st.fullbright = false);
+		shot("bug_night");
+		command("time set 6000");
+		// rain
+		command("weather rain");
+		bugStep("rain", 40, () -> { });
+		shot("bug_rain");
+		command("weather clear");
+		// loot on the ground, item in the hand with glint
+		command("item replace entity @p weapon.mainhand with minecraft:diamond_sword[enchantments={sharpness:5}]");
+		command("summon item ~ ~1 ~3 {Item:{id:\"minecraft:diamond\",count:3}}");
+		command("summon item ~1 ~1 ~3 {Item:{id:\"minecraft:totem_of_undying\",count:1}}");
+		bugStep("loot", 30, () -> { });
+		shot("bug_loot_hand");
+		command("kill @e[type=item]");
+		// fire with low fire
+		bugStep("low fire on", 2, () -> st.lowFire = true);
+		command("setblock ~ ~ ~ minecraft:fire");
+		bugStep("fire", 20, () -> { });
+		shot("bug_low_fire");
+		command("setblock ~ ~ ~ minecraft:air");
+		bugStep("low fire off", 2, () -> st.lowFire = false);
+		// shield with low shield
+		command("item replace entity @p weapon.offhand with minecraft:shield");
+		bugStep("low shield", 2, () -> st.lowShield = true);
+		bugStep("shield up", 15, () -> mc.options.keyUse.setDown(true));
+		shot("bug_low_shield");
+		bugStep("shield down", 5, () -> {
+			mc.options.keyUse.setDown(false);
+			st.lowShield = false;
+		});
+		// no explosions: tnt next to you
+		bugStep("no explosions", 2, () -> st.noExplosions = true);
+		command("summon minecraft:tnt ~ ~ ~6 {fuse:15}");
+		bugStep("tnt", 30, () -> { });
+		shot("bug_no_explosion");
+		bugStep("no explosions off", 2, () -> st.noExplosions = false);
+		// end crystal: crystal effects, glow, hit crosshair
+		command("summon minecraft:end_crystal ~ ~ ~4 {ShowBottom:0b}");
+		bugStep("crystal", 30, () -> { });
+		shot("bug_crystal");
+		command("kill @e[type=minecraft:end_crystal]");
+		// totem pop (own) with pop chams on
+		command("effect clear @p");
+		command("item replace entity @p weapon.offhand with minecraft:totem_of_undying");
+		bugStep("pop chams", 2, () -> st.popChams = true);
+		command("damage @p 1000 minecraft:generic");
+		bugStep("totem pop", 8, () -> { });
+		shot("bug_totem_pop");
+		bugStep("totem log", 2, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST totem used={} alive={}",
+				!mc.player.getOffhandItem().is(net.minecraft.world.item.Items.TOTEM_OF_UNDYING), mc.player.isAlive()));
+		bugStep("pop chams off", 20, () -> st.popChams = false);
+		command("effect give @p minecraft:resistance infinite 4 true");
+		command("effect give @p minecraft:fire_resistance infinite 0 true");
+		// Q: no hotbar dropping
+		command("clear @p");
+		command("item replace entity @p hotbar.0 with minecraft:dirt 5");
+		bugStep("no hotbar drop", 4, () -> {
+			st.noHotbarDrop = true;
+			mc.player.getInventory().setSelectedSlot(0);
+		});
+		bugStep("press q", 6, () -> ((de.testo.mods.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		bugStep("q log", 2, () -> {
+			int n = mc.player.getInventory().getItem(0).getCount();
+			PackMixerClient.LOGGER.info("autotest: BUGTEST no hotbar drop: dirt left {} (want 5)", n);
+			if (n != 5) PackMixerClient.LOGGER.error("autotest: BUG no hotbar drop let an item go");
+			st.noHotbarDrop = false;
+		});
+		bugStep("press q again", 6, () -> ((de.testo.mods.mixin.KeyMappingAccessor) mc.options.keyDrop).packmixer$setClickCount(1));
+		bugStep("q log 2", 2, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST normal Q: dirt left {} (want 4)",
+				mc.player.getInventory().getItem(0).getCount()));
+		command("kill @e[type=item]");
+		command("clear @p");
+		command("gamemode creative");
+		command("tp @p 50.5 200 5.5 0 10");
+	}
+
 	/** Testo Mods: only the Mods page, every mod there, none of the Testo Styles parts. */
 	private static void modsOnlyTest(Minecraft mc) {
 		step("tm hub", 30, () -> mc.setScreen(new HubScreen(null)));
@@ -3595,6 +3723,18 @@ final class AutoTest {
 			Cosmetics.Slot.EFFECT.set("fx_heavenly");
 		});
 		step("settle", QUICK ? 60 : 200, () -> { });
+		if (QUICK && PackMixerClient.MODS_ONLY && "bugs".equals(System.getProperty("testohd.look"))) { // Testo Mods: look for bugs everywhere
+			bugTest(mc);
+			cobwebTest(mc);
+			crystalGlowTest(mc);
+			invseeTest(mc);
+			hitColorsTest(mc);
+			step("bug phone start", 2, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST phone"));
+			phoneTest(mc);
+			step("bug done", 2, () -> PackMixerClient.LOGGER.info("autotest: BUGTEST done"));
+			step("quit", 40, mc::stop);
+			return;
+		}
 		if (QUICK && PackMixerClient.MODS_ONLY) { // Testo Mods: the mods menu and the mods themselves
 			modsOnlyTest(mc);
 			step("tm phone", 30, () -> {
