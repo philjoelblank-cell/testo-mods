@@ -3,7 +3,7 @@ package de.testo.mods;
 import com.mojang.blaze3d.platform.NativeImage;
 import java.io.InputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.core.component.DataComponents;
@@ -28,7 +28,7 @@ public final class HitCrosshair {
 
 	/** Resources are being reloaded: the crosshair may come from another pack afterwards. */
 	static void tick(Minecraft mc) {
-		if (mc.getOverlay() != null) needReload = true;
+		if (mc.gui.overlay() != null) needReload = true;
 	}
 
 	/** Would a click hit an enemy right now? */
@@ -44,7 +44,7 @@ public final class HitCrosshair {
 	}
 
 	/** Draws the crosshair of your pack in red; false = the normal one has to be drawn. */
-	public static boolean draw(GuiGraphics g, int x, int y, int w, int h) {
+	public static boolean draw(GuiGraphicsExtractor g, int x, int y, int w, int h) {
 		Minecraft mc = Minecraft.getInstance();
 		if (!target(mc)) return false;
 		if (needReload) {

@@ -20,7 +20,7 @@ public abstract class MenuFramerateMixin {
 
 	@Inject(method = "getFramerateLimit", at = @At("RETURN"), cancellable = true)
 	private void testo$menuLimit(CallbackInfoReturnable<Integer> cir) {
-		if (Minecraft.getInstance().screen instanceof Backdrop.Still && getThrottleReason() == FramerateLimitTracker.FramerateThrottleReason.OUT_OF_LEVEL_MENU)
+		if (Minecraft.getInstance().gui.screen() instanceof Backdrop.Still && getThrottleReason() == FramerateLimitTracker.FramerateThrottleReason.OUT_OF_LEVEL_MENU)
 			cir.setReturnValue(framerateLimit);
 	}
 }

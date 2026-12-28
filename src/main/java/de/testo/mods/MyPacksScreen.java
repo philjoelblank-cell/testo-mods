@@ -1,7 +1,7 @@
 package de.testo.mods;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -130,7 +130,7 @@ public class MyPacksScreen extends Screen implements Backdrop.Still {
 
 	private void use(Mixes.Mix m) {
 		parent.useSelection(m.selection);
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	@Override
@@ -147,7 +147,7 @@ public class MyPacksScreen extends Screen implements Backdrop.Still {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
 		g.pose().translate(0, (1 - in) * 6);
@@ -178,13 +178,13 @@ public class MyPacksScreen extends Screen implements Backdrop.Still {
 		g.disableScissor();
 		if (!status.isEmpty()) Ui.small(g, status, px0 + 12, py1 - 14, statusColor);
 		if (gy != 0) Ui.hide(rowWidgets);
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		if (gy != 0) Ui.drawShifted(g, rowWidgets, gy, px0 + 2, listY - 1, px1 - 2, listY1, mouseX, mouseY, delta);
 		g.pose().popMatrix();
 	}
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 }

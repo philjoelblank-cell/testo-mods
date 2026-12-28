@@ -1,6 +1,6 @@
 package de.testo.mods;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 /**
  * The frosty "Mods" look: see-through blue-grey glass, a light blue frame with round corners and white icicles
@@ -16,7 +16,7 @@ final class Ice {
 
 	/** Only the trailers of older versions still show the icy look they were made with. */
 	private static boolean classic() {
-		return net.minecraft.client.Minecraft.getInstance().screen instanceof TrailerScreen;
+		return net.minecraft.client.Minecraft.getInstance().gui.screen() instanceof TrailerScreen;
 	}
 
 	private Ice() {
@@ -33,7 +33,7 @@ final class Ice {
 	 * white at the top fading into the glass. Drawn from a ready-made picture (one draw instead of hundreds of
 	 * little rectangles, so menus with many cards stay fast).
 	 */
-	static void icicles(GuiGraphics g, int x0, int x1, int y, int maxLen, int seed, float alpha) {
+	static void icicles(GuiGraphicsExtractor g, int x0, int x1, int y, int maxLen, int seed, float alpha) {
 		if (x1 - x0 < 4 || alpha <= 0.01f) return;
 		int len = Math.max(1, Math.min(24, maxLen)), h = len + 3;
 		net.minecraft.resources.Identifier tex = icicleTexture(len);
@@ -85,7 +85,7 @@ final class Ice {
 	}
 
 	/** Frame with round (cut) corners. */
-	static void frame(GuiGraphics g, int x0, int y0, int x1, int y1, int color, int thick) {
+	static void frame(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int color, int thick) {
 		if (!classic()) {
 			UiKit.ring(g, x0, y0, x1 - x0, y1 - y0, 5, color);
 			return;
@@ -104,18 +104,18 @@ final class Ice {
 	}
 
 	/** Rounded filled area (corners left out). */
-	static void body(GuiGraphics g, int x0, int y0, int x1, int y1, int top, int bottom) {
+	static void body(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int top, int bottom) {
 		g.fillGradient(x0 + 2, y0, x1 - 2, y1, top, bottom);
 		g.fillGradient(x0, y0 + 2, x0 + 2, y1 - 2, top, bottom);
 		g.fillGradient(x1 - 2, y0 + 2, x1, y1 - 2, top, bottom);
 	}
 
 	/** The big window: frosted glass, double frame, big icicles. */
-	static void window(GuiGraphics g, int x0, int y0, int x1, int y1) {
+	static void window(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
 		window(g, x0, y0, x1, y1, 16);
 	}
 
-	static void window(GuiGraphics g, int x0, int y0, int x1, int y1, int icicleLen) {
+	static void window(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int icicleLen) {
 		if (!classic()) {
 			UiKit.window(g, x0, y0, x1, y1);
 			return;
@@ -129,7 +129,7 @@ final class Ice {
 	}
 
 	/** A card / box inside the window. */
-	static void card(GuiGraphics g, int x0, int y0, int x1, int y1, float hover, int seed) {
+	static void card(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, float hover, int seed) {
 		if (!classic()) {
 			int w = x1 - x0, h = y1 - y0;
 			UiKit.halo(g, x0, y0, w, h, UiKit.alpha(UiKit.accent(), 0.5f * hover));
@@ -146,7 +146,7 @@ final class Ice {
 	}
 
 	/** Dark pill button with small icicles (the Back / Reset / option buttons). */
-	static void pill(GuiGraphics g, int x0, int y0, int x1, int y1, float hover, boolean active, int seed) {
+	static void pill(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, float hover, boolean active, int seed) {
 		if (!classic()) {
 			int w = x1 - x0, h = y1 - y0;
 			UiKit.round(g, x0, y0, w, h, 5, active ? Ui.mix(0xC0262633, 0xF03A3A52, hover) : 0x80202029);
@@ -161,7 +161,7 @@ final class Ice {
 	}
 
 	/** Small switch at the right end of an option pill. */
-	static void toggle(GuiGraphics g, int x, int y, boolean on, String key) {
+	static void toggle(GuiGraphicsExtractor g, int x, int y, boolean on, String key) {
 		if (!classic()) {
 			float k = Ui.anim("ice" + key, on, 8f);
 			UiKit.round(g, x - 2, y - 1, 16, 9, 4, Ui.mix(0xFF3A3A4C, UiKit.accent(), k));

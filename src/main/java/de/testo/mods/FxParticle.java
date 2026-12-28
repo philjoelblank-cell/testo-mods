@@ -6,7 +6,7 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.ParticleRenderType;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.state.QuadParticleRenderState;
+import net.minecraft.client.renderer.state.level.QuadParticleRenderState;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.Identifier;
@@ -72,7 +72,7 @@ final class FxParticle extends SingleQuadParticle {
 		if (sp == null) return null;
 		boolean drop = false;
 		if (!PREVIEW && face != Face.LINE && mc.player != null) {
-			double d = Math.sqrt(mc.gameRenderer.getMainCamera().position().distanceToSqr(x, y, z));
+			double d = Math.sqrt(mc.gameRenderer.mainCamera().position().distanceToSqr(x, y, z));
 			if (halo) drop = d > 24; // the faint light around a piece can't be told apart any more
 			else if (Math.max(size0, size1) < 0.6F) { // rings and other big shapes always stay whole
 				float keep = keep(d);
@@ -100,8 +100,6 @@ final class FxParticle extends SingleQuadParticle {
 			return p;
 		}
 		mc.particleEngine.add(p);
-		p.counted = true;
-		LIVE++;
 		if (collect != null) collect.add(p);
 		if (FOLLOW != null) p.followGround(FOLLOW);
 		return p;
@@ -127,19 +125,6 @@ final class FxParticle extends SingleQuadParticle {
 	}
 
 	// ---------------------------------------------------------------- preview in the cosmetics menu
-
-	/** Test only: how many pieces are in the world right now. */
-	static int LIVE;
-	private boolean counted;
-
-	@Override
-	public void remove() {
-		if (counted) {
-			counted = false;
-			LIVE--;
-		}
-		super.remove();
-	}
 
 	/** While true, new pieces go into the menu preview instead of the world. */
 	static boolean PREVIEW;
@@ -377,7 +362,7 @@ final class FxParticle extends SingleQuadParticle {
 	}
 
 	@Override
-	protected int getLightColor(float partial) {
+	protected int getLightCoords(float partial) {
 		return 15728880; // full bright
 	}
 

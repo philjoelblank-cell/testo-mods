@@ -78,10 +78,10 @@ public final class QuickReload {
 	static void tick(Minecraft mc) {
 		if (forgetSoon) { // while the loading screen is still up, and once more when it is gone
 			for (Runnable r : FORGET.values()) r.run();
-			if (mc.getOverlay() == null) forgetSoon = false;
+			if (mc.gui.overlay() == null) forgetSoon = false;
 		}
 		if (!ours) return;
-		if (!(mc.getOverlay() instanceof LoadingOverlay o)) {
+		if (!(mc.gui.overlay() instanceof LoadingOverlay o)) {
 			if (System.nanoTime() - started > 500_000_000L || in) {
 				ours = false;
 				if (in) PackMixerClient.LOGGER.info("Testo Mods: textures reloaded in {} ms", (System.nanoTime() - started) / 1_000_000);

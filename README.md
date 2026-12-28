@@ -2,7 +2,7 @@
 
 Die Mods aus **Testo Styles** als eigene Mod, mit dem **Testo Handy** – ohne Texturen und Cosmetics. Made by Testo.
 
-**Minecraft 1.21.11 · Fabric + Fabric API**
+**Minecraft 1.21.11 und 26.2 · Fabric + Fabric API** – für 26.2 die Datei mit `+mc26.2` im Namen nehmen.
 
 ## Drin
 

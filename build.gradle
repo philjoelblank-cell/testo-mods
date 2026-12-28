@@ -1,5 +1,5 @@
 plugins {
-	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
 base {
@@ -13,9 +13,8 @@ repositories {
 dependencies {
 	compileOnly "de.maxhenkel.voicechat:voicechat-api:2.6.27"
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-	mappings loom.officialMojangMappings()
-	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
@@ -27,13 +26,13 @@ processResources {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = 25
 	it.options.encoding = 'UTF-8'
 }
 
 java {
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
 }
 
 // Automatic screenshot test (GitHub build only): ./gradlew runClient -Ptestohd_autotest
@@ -42,12 +41,17 @@ loom {
 		client {
 			if (project.hasProperty("testohd_autotest")) {
 				vmArg "-Dtestohd.autotest=true"
+				vmArg "-Dmixin.debug.countInjections=true" // test: every mixin must really reach its place in the game
 				if (project.hasProperty("testohd_trailer")) vmArg "-Dtestohd.trailer=true"
 				if (project.hasProperty("testohd_look")) vmArg "-Dtestohd.look=" + (project.property("testohd_look") ?: "true")
 				if (project.hasProperty("testohd_quick")) vmArg "-Dtestohd.quick=true"
 				programArgs "--width", "1920", "--height", "1080"
-				if (project.findProperty("testohd_look") == "promo") programArgs "--username", "Testo"
 			}
 		}
 	}
+}
+
+// jar name tells the updater which Minecraft version it is for
+tasks.named("jar") {
+	archiveVersion = "${project.version}+mc${project.minecraft_version}"
 }

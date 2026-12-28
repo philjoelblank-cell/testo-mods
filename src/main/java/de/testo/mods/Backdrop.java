@@ -3,9 +3,8 @@ package de.testo.mods;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.TextureFormat;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -25,12 +24,13 @@ public final class Backdrop {
 	private static boolean armed, blur;   // this frame's background is about to be drawn: keep it, blurred or not
 	private static long liveUntil;
 	private static boolean wasBusy;
+	private static boolean hooked;       // paint() is really called by the game
 	/** For the test: frames with the still picture / with the world. */
 	static long testStill, testLive;
 
 	private static boolean wanted(Minecraft mc) {
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
-		return (s.uiFreeze || s.uiPerformance) && mc.screen instanceof Still && mc.level != null && mc.player != null;
+		return (s.uiFreeze || s.uiPerformance) && mc.gui.screen() instanceof Still && mc.level != null && mc.player != null;
 	}
 
 	/** Something that can be seen in the world has changed. */
@@ -38,7 +38,7 @@ public final class Backdrop {
 		stale = true;
 	}
 
-	/** Start of a frame. @return false if the world does not have to be drawn */
+	/** Start of a frame, before anything is collected for it. @return false if the world does not have to be drawn */
 	public static boolean world(boolean draw) {
 		shown = armed = false;
 		if (!draw) return false;
@@ -48,26 +48,38 @@ public final class Backdrop {
 			return true;
 		}
 		long now = System.nanoTime();
-		if (mc.getOverlay() != null) liveUntil = now + 3_000_000_000L; // the chunks are built again after a reload
+		if (mc.gui.overlay() != null) liveUntil = now + 3_000_000_000L; // the chunks are built again after a reload
 		var phone = de.testo.mods.phone.mc.PhoneClient.get();
 		boolean busy = phone != null && phone.busyOnScreen() || mc.player.hurtTime > 0;
 		if (wasBusy && !busy) stale = true; // it is over: one more picture without it
 		wasBusy = busy;
-		RenderTarget main = mc.getMainRenderTarget();
-		if (picture == null || stale || busy || now < liveUntil || picture.getWidth(0) != main.width || picture.getHeight(0) != main.height) {
+		int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
+		if (!hooked || picture == null || stale || busy || now < liveUntil || picture.getWidth(0) != w || picture.getHeight(0) != h) {
 			testLive++;
 			return true;
 		}
-		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(picture, main.getColorTexture(), 0, 0, 0, 0, 0, main.width, main.height);
 		shown = true;
 		testStill++;
 		return false;
 	}
 
+	public static boolean isShown() {
+		return shown;
+	}
+
+	/** The screen has just been cleared: the picture takes the place of the world. */
+	public static void paint() {
+		hooked = true;
+		if (!shown || picture == null) return;
+		RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+		if (main.getColorTexture() == null || picture.getWidth(0) != main.width || picture.getHeight(0) != main.height) return;
+		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(picture, main.getColorTexture(), 0, 0, 0, 0, 0, main.width, main.height);
+	}
+
 	/** The screen draws its background: everything up to here belongs to the picture. @return true if handled */
-	public static boolean background(Screen screen, GuiGraphics g, boolean blurred) {
+	public static boolean background(Screen screen, GuiGraphicsExtractor g, boolean blurred) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc.screen != screen || !wanted(mc)) return false;
+		if (mc.gui.screen() != screen || !wanted(mc)) return false;
 		if (shown) return true; // the picture is already there, blurred
 		armed = true;
 		blur = blurred;
@@ -84,12 +96,12 @@ public final class Backdrop {
 	public static void capture() {
 		if (!armed) return;
 		armed = false;
-		RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+		RenderTarget main = Minecraft.getInstance().gameRenderer.mainRenderTarget();
 		if (main.getColorTexture() == null) return;
 		if (picture == null || picture.getWidth(0) != main.width || picture.getHeight(0) != main.height) {
 			release();
 			picture = RenderSystem.getDevice().createTexture(() -> "testo menu background", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_TEXTURE_BINDING,
-					TextureFormat.RGBA8, main.width, main.height, 1, 1);
+					main.getColorTexture().getFormat(), main.width, main.height, 1, 1);
 		}
 		RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(main.getColorTexture(), picture, 0, 0, 0, 0, 0, main.width, main.height);
 		stale = false;

@@ -2,9 +2,10 @@ package de.testo.mods.mixin;
 
 import de.testo.mods.StillFigures;
 import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
-import net.minecraft.client.gui.render.state.GuiRenderState;
-import net.minecraft.client.gui.render.state.pip.GuiEntityRenderState;
-import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,7 +25,7 @@ public abstract class MenuFigureMixin {
 	}
 
 	@Inject(method = "prepare", at = @At("TAIL"))
-	private void testo$remember(PictureInPictureRenderState state, GuiRenderState gui, int scale, CallbackInfo ci) {
+	private void testo$remember(PictureInPictureRenderState state, GuiRenderState gui, FeatureRenderDispatcher features, int scale, CallbackInfo ci) {
 		testo$last = state instanceof GuiEntityRenderState s && StillFigures.kept(s) ? s : null;
 	}
 }

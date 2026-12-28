@@ -6,7 +6,7 @@ import de.testo.mods.phone.FaceTimeService;
 import de.testo.mods.phone.mc.McGfx;
 import de.testo.mods.phone.mc.PhoneClient;
 import de.testo.mods.phone.ui.Apps;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -119,7 +119,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		page = real;
 	}
 
-	void drawShell(GuiGraphics g, int mouseX, int mouseY) {
+	void drawShell(GuiGraphicsExtractor g, int mouseX, int mouseY) {
 		Page real = page;
 		page = shellOf;
 		UiKit.frame();
@@ -135,8 +135,8 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		click();
 		if (n.target == shellOf && shellOf == Page.TEXTURES) return true;
 		from.onClose();
-		HubScreen h = this.minecraft.screen instanceof HubScreen now ? now : at(page);
-		if (this.minecraft.screen != h) this.minecraft.setScreen(h);
+		HubScreen h = this.minecraft.gui.screen() instanceof HubScreen now ? now : at(page);
+		if (this.minecraft.gui.screen() != h) this.minecraft.gui.setScreen(h);
 		h.go(n.target);
 		return true;
 	}
@@ -173,7 +173,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			if (click != null) click.run();
 		}
 
-		abstract void draw(GuiGraphics g, float hv, int mx, int my);
+		abstract void draw(GuiGraphicsExtractor g, float hv, int mx, int my);
 	}
 
 	/** Button with an icon and / or a label. Style 0 quiet, 1 accent, 2 selected chip, 3 danger. */
@@ -190,7 +190,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			int bg = style == 1 ? Ui.mix(UiKit.accent(), UiKit.accent2(), hv * 0.5f) : style == 2 ? Ui.mix(UiKit.CARD, UiKit.accent(), 0.32f + 0.12f * hv)
 					: Ui.mix(0xB8262633, 0xF03A3A52, hv);
 			if (style == 1) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.45f + 0.35f * hv));
@@ -229,7 +229,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			boolean on = page == target;
 			if (!on && hv > 0) UiKit.plate(g, x, y, w, h, 6, UiKit.SIDE, UiKit.alpha(0x60FFFFFF, hv * 0.6f));
 			int c = on ? 0xFFFFFFFF : Ui.mix(0xFFAEAEC2, UiKit.TEXT, hv);
@@ -309,7 +309,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			boolean on = typing == this;
 			UiKit.glass(g, fx, fy, fw, fh, 6, Ui.mix(0xB8262633, 0xF03A3A52, hv));
 			if (on) UiKit.ring(g, fx, fy, fw, fh, 6, UiKit.accent2());
@@ -354,7 +354,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			knob.set(on.getAsBoolean() ? 1 : 0);
 			float k = knob.get();
 			if (!bare) UiKit.glass(g, x, y, w, h, 8, Ui.mix(0xC81B1B28, 0xF02C2C40, hv));
@@ -366,7 +366,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 	}
 
-	private static void switchAt(GuiGraphics g, int tx, int ty, float k) {
+	private static void switchAt(GuiGraphicsExtractor g, int tx, int ty, float k) {
 		int sw = 20, sh = 11;
 		if (k > 0) UiKit.halo(g, tx, ty, sw, sh, UiKit.alpha(UiKit.accent(), 0.5f * k));
 		UiKit.round(g, tx, ty, sw, sh, 5, Ui.mix(0xFF3A3A4C, UiKit.accent(), k));
@@ -409,7 +409,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			UiKit.glass(g, x, y, w, h, 8, Ui.mix(0xC81B1B28, 0xF02C2C40, hv));
 			UiKit.text(g, F.B, label, x + 9, y + 10, UiKit.TEXT);
 			String v = show.apply(get.getAsDouble());
@@ -464,7 +464,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			boolean worn = worn();
 			int rc = rarity == Cosmetics.Rarity.COMMON ? 0xFF7C7C92 : rarity.color;
 			float in = enter(y);
@@ -509,7 +509,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 	private static final float CARD_TILT = (float) Math.toRadians(-12), CARD_YAW = -20;
 
 	/** The effect itself, exactly as in the world, around a small figure of you. Screen coordinates. */
-	private void effectPicture(GuiGraphics g, String id, int x, int y, int w, int h, boolean hover) {
+	private void effectPicture(GuiGraphicsExtractor g, String id, int x, int y, int w, int h, boolean hover) {
 		if (this.minecraft.player == null || y + h < sy0 || y > sy1) return;
 		Fx fx = effects.get(id);
 		if (fx == null) {
@@ -543,7 +543,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 	 * You, small and without your cosmetics: with one effect or doing one emote. The figure under the mouse moves with
 	 * every frame, the others up to 60 (emotes) or 30 (just standing) times a second, so many of them do not cost fps.
 	 */
-	private void miniFigure(GuiGraphics g, int x, int y, int w, int h, int size, float down, int stateId, String effect, float partial, boolean hover) {
+	private void miniFigure(GuiGraphicsExtractor g, int x, int y, int w, int h, int size, float down, int stateId, String effect, float partial, boolean hover) {
 		var tilt = new org.joml.Quaternionf().rotateX(CARD_TILT);
 		var rot = new org.joml.Quaternionf().rotateZ((float) Math.PI).mul(tilt);
 		var at = new org.joml.Vector3f(0, 1.8f / 2 + 0.0625f + down, 0);
@@ -557,7 +557,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			m.until = UiKit.now() + (first ? every * (1 + (minis.size() * 0.618) % 1) : every); // not all in the same frame
 			if (!hover) StillFigures.keep(m.state);
 		}
-		g.submitEntityRenderState(m.state, size, at, rot, tilt, x, y, x + w, y + h);
+		g.entity(m.state, (float) size, at, rot, tilt, x, y, x + w, y + h);
 	}
 
 	private net.minecraft.client.renderer.entity.state.EntityRenderState miniState(int stateId, String effect, float partial) {
@@ -601,7 +601,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			if (hv > 0) UiKit.halo(g, x, y, w, h, UiKit.alpha(UiKit.accent(), 0.28f * hv));
 			UiKit.round(g, x, y, w, h, 9, 0xCC161620);
 			UiKit.plate(g, x, y, w, h, 9, UiKit.SIDE, UiKit.alpha(UiKit.accent(), 0.20f + 0.28f * hv));
@@ -620,7 +620,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 
 	/** Something that is only drawn. */
 	private interface Paint {
-		void draw(GuiGraphics g, int mx, int my);
+		void draw(GuiGraphicsExtractor g, int mx, int my);
 	}
 
 	private final class Deco extends Node {
@@ -637,7 +637,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			paint.draw(g, mx, my);
 		}
 	}
@@ -732,7 +732,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 	private void go(Page p) {
 		if (!shown(p)) return;
 		if (p == Page.TEXTURES) {
-			this.minecraft.setScreen(new PackMixerScreen(this));
+			this.minecraft.gui.setScreen(new PackMixerScreen(this));
 			return;
 		}
 		if (p == Page.PHONE) {
@@ -795,7 +795,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			UiKit.text(g, big, name, L, cy0 + 40, UiKit.TEXT);
 			UiKit.text(g, F.M, line, L + 1, cy0 + 63, 0xFFB9B9CC);
 		}));
-		add(new Btn("news", cx1 - 44, cy0 + 8, 16, 16, "star", null, 0, () -> this.minecraft.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion())))).tip = UiKit.t("home.news");
+		add(new Btn("news", cx1 - 44, cy0 + 8, 16, 16, "star", null, 0, () -> this.minecraft.gui.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion())))).tip = UiKit.t("home.news");
 		// what is on right now
 		int worn = 0, all = 0;
 		for (Cosmetics.Slot s : Cosmetics.Slot.values()) {
@@ -905,11 +905,11 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			if (mod.on() != null && mx >= x + w - 32) {
 				mod.set().accept(!mod.on().getAsBoolean());
 				PackMixerConfig.saveSettings();
-			} else minecraft.setScreen(PackMixerSettingsScreen.page(HubScreen.this, mod.id()));
+			} else minecraft.gui.setScreen(PackMixerSettingsScreen.page(HubScreen.this, mod.id()));
 		}
 
 		@Override
-		void draw(GuiGraphics g, float hv, int mx, int my) {
+		void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 			boolean on = mod.on() == null || mod.on().getAsBoolean();
 			knob.set(on ? 1 : 0);
 			float k = knob.get();
@@ -1108,7 +1108,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			String name = UiKit.fit(f, full, w - 6);
 			Node n = new Node("emote" + e.id(), L + i % cols * (w + gap), y + i / cols * (h + gap), w, h) {
 				@Override
-				void draw(GuiGraphics g, float hv, int mx, int my) {
+				void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 					if (hv > 0.5f) hoverEmote = index;
 					g.pose().pushMatrix();
 					g.pose().translate(0, UiKit.snap((1 - enter(y)) * 14));
@@ -1130,7 +1130,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 				}
 			};
 			n.click = () -> {
-				minecraft.setScreen(null);
+				minecraft.gui.setScreen(null);
 				Emotes.play(e.id());
 			};
 			addScroll(n);
@@ -1160,7 +1160,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			int k = i, iw = w;
 			Node n = new Node("menu" + i, popX + 4, popY + 4 + i * 17, w, 17) {
 				@Override
-				void draw(GuiGraphics g, float hv, int mx, int my) {
+				void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 					if (hv > 0) UiKit.round(g, x, y, iw, h, 4, UiKit.alpha(UiKit.HOVER, hv));
 					UiKit.text(g, F.B, labels[k], x + 7, y + h / 2f, on[k] ? UiKit.accent2() : Ui.mix(UiKit.MUTED, UiKit.TEXT, hv));
 					if (on[k]) UiKit.icon(g, "check", x + iw - 10, y + h / 2, 9, UiKit.accent2());
@@ -1274,7 +1274,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 				}
 
 				@Override
-				void draw(GuiGraphics g, float hv, int mx, int my) {
+				void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 					boolean on = wears(o);
 					if (on) UiKit.halo(g, x, yy, w, h, UiKit.alpha(UiKit.accent(), 0.7f));
 					UiKit.glass(g, x, yy, w, h, 8, Ui.mix(0xD8161620, 0xF0282838, on ? 0 : hv));
@@ -1373,7 +1373,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			String name = UiKit.fit(F.B, u.username, w - 90);
 			Node row = new Node("friend" + u.id, L, y, w, 34) {
 				@Override
-				void draw(GuiGraphics g, float hv, int mx, int my) {
+				void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 					UiKit.glass(g, x, yy, w, h, 9, Ui.mix(0xD8161620, 0xF0282838, hv));
 					UiKit.plate(g, x, yy, w, h, 9, UiKit.SIDE, UiKit.alpha(on ? UiKit.GREEN : UiKit.accent(), on ? 0.16f : 0.12f));
 					new McGfx(g, font).head(u.uuid, u.username, x + 18, yy + 17, 10);
@@ -1440,7 +1440,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 			int c = SWATCHES[i];
 			Node n = new Node("sw" + i, R - 8 - (SWATCHES.length - i) * 17, y + 5, 16, 16) {
 				@Override
-				void draw(GuiGraphics g, float hv, int mx, int my) {
+				void draw(GuiGraphicsExtractor g, float hv, int mx, int my) {
 					if (s.uiAccent == c) UiKit.ring(g, x, y, 16, 16, 8, 0xFFFFFFFF);
 					else if (hv > 0) UiKit.ring(g, x, y, 16, 16, 8, UiKit.alpha(UiKit.MUTED, hv));
 					UiKit.round(g, x + 3, y + 3, 10, 10, 5, 0xFF000000 | c);
@@ -1469,9 +1469,9 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		toggle("share", L, y, half, () -> s.shareCosmetics, v -> s.shareCosmetics = v);
 		toggle("others", L + half + gap, y, half, () -> s.showOthersCosmetics, v -> s.showOthersCosmetics = v);
 		y += 38;
-		addScroll(new Tile("news2", L, y, half, 36, "star", UiKit.t("home.news"), UiKit.t("set.news.sub"), () -> this.minecraft.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion()))));
+		addScroll(new Tile("news2", L, y, half, 36, "star", UiKit.t("home.news"), UiKit.t("set.news.sub"), () -> this.minecraft.gui.setScreen(new ChangelogScreen(this, ChangelogScreen.modVersion()))));
 		addScroll(new Tile("trailer", L + half + gap, y, half, 36, "motion", UiKit.t("set.trailer"), UiKit.t("set.trailer.sub"),
-				() -> this.minecraft.setScreen(new TrailerScreen(this, ChangelogScreen.modVersion(), PackMixerSettingsScreen.sinceForReplay(ChangelogScreen.modVersion())))));
+				() -> this.minecraft.gui.setScreen(new TrailerScreen(this, ChangelogScreen.modVersion(), PackMixerSettingsScreen.sinceForReplay(ChangelogScreen.modVersion())))));
 	}
 
 	private void toggle(String key, int x, int y, int w, BooleanSupplier get, Consumer<Boolean> set) {
@@ -1480,15 +1480,15 @@ public class HubScreen extends Screen implements Backdrop.Still {
 
 	// ================================================================== drawing
 	@Override
-	public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-		if (this.minecraft.level == null) this.renderPanorama(g, delta);
-		if (cfg().uiBlur && !cfg().uiPerformance) this.renderBlurredBackground(g);
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		if (this.minecraft.level == null) this.extractPanorama(g, delta);
+		if (cfg().uiBlur && !cfg().uiPerformance) this.extractBlurredBackground(g);
 		else Backdrop.background(this, g, false);
 		g.fill(0, 0, this.width, this.height, 0x73050508);
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		long begin = System.nanoTime();
 		FrameStats.frame();
 		UiKit.frame();
@@ -1546,7 +1546,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		testFrames++;
 	}
 
-	private void one(GuiGraphics g, Node n, Node hot, int mx, int my) {
+	private void one(GuiGraphicsExtractor g, Node n, Node hot, int mx, int my) {
 		n.hover.set(n == hot || n == focused ? 1 : 0);
 		n.draw(g, n.hover.get(), mx, my);
 		if (n == focused) {
@@ -1561,7 +1561,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		return null;
 	}
 
-	private void window(GuiGraphics g) {
+	private void window(GuiGraphicsExtractor g) {
 		int w = x1 - x0, h = y1 - y0;
 		float a = (float) cfg().uiOpacity;
 		UiKit.shadow(g, x0, y0, w, h, 0.85f);
@@ -1606,7 +1606,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		}
 	}
 
-	private void scrollbar(GuiGraphics g, int mx, int my) {
+	private void scrollbar(GuiGraphicsExtractor g, int mx, int my) {
 		int max = maxScroll();
 		if (max <= 0) return;
 		int h = sy1 - sy0, th = Math.max(16, h * h / (h + max)), ty = sy0 + Math.round((h - th) * scroll / max);
@@ -1614,7 +1614,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 	}
 
 	/** The figure (or, on the pet page, the pet) with everything it wears. */
-	private void preview(GuiGraphics g, float delta) {
+	private void preview(GuiGraphicsExtractor g, float delta) {
 		int bottom = cy1 - 10;
 		boolean pets = pets(), home = page == Page.HOME;
 		int cx = (px0 + px1) / 2, h = py1 - py0, w = px1 - px0;
@@ -1654,7 +1654,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		if (title != null) UiKit.center(g, F.L, title, cx, py0 + 13, UiKit.TEXT);
 	}
 
-	private void figure(GuiGraphics g, int size, float tilt, float partial, String pet) {
+	private void figure(GuiGraphicsExtractor g, int size, float tilt, float partial, String pet) {
 		var player = this.minecraft.player;
 		var state = this.minecraft.getEntityRenderDispatcher().getRenderer(player).createRenderState(player, partial);
 		state.lightCoords = 15728880;
@@ -1691,7 +1691,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 		var rot = new org.joml.Quaternionf().rotateZ((float) Math.PI);
 		var tiltQ = new org.joml.Quaternionf().rotateX(tilt);
 		rot.mul(tiltQ);
-		g.submitEntityRenderState(state, size, new org.joml.Vector3f(0, 1.8f / 2 + 0.0625f, 0), rot, tiltQ, px0 + 1, py0 + 1, px1 - 1, py1);
+		g.entity(state, (float) size, new org.joml.Vector3f(0, 1.8f / 2 + 0.0625f, 0), rot, tiltQ, px0 + 1, py0 + 1, px1 - 1, py1);
 	}
 
 	@Override
@@ -1883,7 +1883,7 @@ public class HubScreen extends Screen implements Backdrop.Still {
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	@Override

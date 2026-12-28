@@ -1,6 +1,6 @@
 package de.testo.mods;
 
-import net.minecraft.client.gui.render.state.pip.GuiEntityRenderState;
+import net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState;
 
 import java.util.Collections;
 import java.util.Map;

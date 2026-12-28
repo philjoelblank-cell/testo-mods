@@ -1,7 +1,7 @@
 package de.testo.mods;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -140,11 +140,11 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 		int prevX = favX - 4 - prevW;
 		addRenderableWidget(new Ui.TextButton(prevX, y0 + 3, prevW, 16,
 				Component.literal("◉ " + prevT), false, Ui.TEXT,
-				() -> this.minecraft.setScreen(new PackPreviewScreen(this, selection, library, previews))));
+				() -> this.minecraft.gui.setScreen(new PackPreviewScreen(this, selection, library, previews))));
 		int myW = myT.isEmpty() ? 16 : UiKit.width(UiKit.F.B, myT) + 26;
 		addRenderableWidget(new Ui.TextButton(prevX - 4 - myW, y0 + 3, myW, 16,
 				Component.literal("☰ " + myT), false, Ui.TEXT,
-				() -> this.minecraft.setScreen(new MyPacksScreen(this, selection, library))));
+				() -> this.minecraft.gui.setScreen(new MyPacksScreen(this, selection, library))));
 
 		// ---------------------------------------------------------------- icon bar + Settings button
 		barY = y0 + 25;
@@ -264,9 +264,9 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 			}));
 			menu.add(new MenuItem(Component.translatable("packmixer.menu.online"), () -> {
 				rescanOnReturn = true;
-				this.minecraft.setScreen(new OnlinePacksScreen(this));
+				this.minecraft.gui.setScreen(new OnlinePacksScreen(this));
 			}));
-			menu.add(new MenuItem(Component.translatable("packmixer.menu.folder"), () -> Util.getPlatform().openPath(PackMixerConfig.packsDir())));
+			menu.add(new MenuItem(Component.translatable("packmixer.menu.folder"), () -> net.minecraft.util.Util.getPlatform().openPath(PackMixerConfig.packsDir())));
 			menu.add(new MenuItem(Component.translatable("packmixer.menu.reload"), () -> {
 				rescan();
 				setStatus(Component.translatable("packmixer.pack_count", library.size()).getString());
@@ -388,7 +388,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 			PackLibrary lib = PackLibrary.scan();
 			for (Category c : PackMixerConfig.loadCategories()) lib.packsFor(c);
 			this.minecraft.execute(() -> {
-				if (this.minecraft.screen == this) imported(r);
+				if (this.minecraft.gui.screen() == this) imported(r);
 			});
 		}, "Testo pack import");
 		t.setDaemon(true);
@@ -425,7 +425,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 				if (event.x() >= mx && event.x() < mx + mw && event.y() >= iy && event.y() < iy + 12) {
 					menuOpen = false;
 					menu.get(i).action().run();
-					if (this.minecraft.screen == this) rebuildWidgets();
+					if (this.minecraft.gui.screen() == this) rebuildWidgets();
 					return true;
 				}
 			}
@@ -442,7 +442,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 			if (event.x() < c.getX() || event.x() >= c.getX() + c.getWidth() || event.y() < c.getY() || event.y() >= c.getY() + c.getHeight())
 				continue;
 			boolean onStar = event.x() >= c.getX() + c.getWidth() - 12 && event.y() < c.getY() + 12;
-			boolean shift = (event.modifiers() & org.lwjgl.glfw.GLFW.GLFW_MOD_SHIFT) != 0;
+			boolean shift = (event.modifiers() & 0x1) != 0;
 			if (c.pack() != null && (onStar || shift)) {
 				List<String> favs = PackMixerConfig.settings().favorites;
 				if (!favs.remove(c.pack().name)) favs.add(c.pack().name);
@@ -471,7 +471,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		FrameStats.frame();
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
@@ -483,7 +483,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 	private boolean waitedForPacks;
 	private int seenPacks;
 
-	private void renderContent(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		// the Testohd packs are still being created (first start after an update): show it, reload them when done
 		if (BuiltinPacks.generating) {
 			waitedForPacks = true;
@@ -505,7 +505,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 
 		int glideY = Math.round(glide.now());
 		if (glideY != 0) Ui.hide(cards);
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		if (glideY != 0) Ui.drawShifted(g, cards, glideY, x0 + 3, gridY - 1, x1 - 3, gridY1 + 1, mouseX, mouseY, delta);
 
 		Category cat = categories.isEmpty() ? null : categories.get(category);
@@ -552,22 +552,22 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 
 	/** Autotest: the preview of the chosen mix. */
 	void testPreview() {
-		this.minecraft.setScreen(new PackPreviewScreen(this, selection, library, previews));
+		this.minecraft.gui.setScreen(new PackPreviewScreen(this, selection, library, previews));
 	}
 
 	@Override
 	public void onClose() {
 		if (dirty) {
 			PackMixerConfig.saveSelection(selection);
-			this.minecraft.setScreen(parent);
+			this.minecraft.gui.setScreen(parent);
 			PackBuilder.buildAndApply(categories, selection, library);
 			dirty = false;
 			if (PackMixerConfig.settings().chatMessageOnApply && this.minecraft.player != null) {
-				this.minecraft.gui.getChat().addMessage(Component.literal("[Testo Mods] ").withStyle(ChatFormatting.LIGHT_PURPLE)
+				this.minecraft.gui.hud.getChat().addClientSystemMessage(Component.literal("[Testo Mods] ").withStyle(ChatFormatting.LIGHT_PURPLE)
 						.append(Component.translatable("packmixer.applied", selection.size()).withStyle(ChatFormatting.WHITE)));
 			}
 		} else {
-			this.minecraft.setScreen(parent);
+			this.minecraft.gui.setScreen(parent);
 		}
 	}
 

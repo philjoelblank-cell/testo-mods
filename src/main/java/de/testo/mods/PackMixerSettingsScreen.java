@@ -4,7 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.OptionInstance;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
@@ -47,7 +47,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	private boolean grid = !openDetail;
 	public static boolean openDetail;
 	static final java.util.function.Consumer<PackMixerSettingsScreen> TRAILER = scr -> net.minecraft.client.Minecraft.getInstance()
-			.setScreen(new TrailerScreen(scr, ChangelogScreen.modVersion(), sinceForReplay(ChangelogScreen.modVersion())));
+			.gui.setScreen(new TrailerScreen(scr, ChangelogScreen.modVersion(), sinceForReplay(ChangelogScreen.modVersion())));
 
 	/** Replay: everything new in this update series (1.15.0, 1.15.1, 1.15.2 ... of the current 1.15). */
 	static String sinceForReplay(String v) {
@@ -498,7 +498,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 				}));
 			}
 			case "studio" -> {
-				addRenderableWidget(Ui.glass(Component.translatable("packmixer.studio.open"), b -> this.minecraft.setScreen(new StudioScreen(this)))
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.studio.open"), b -> this.minecraft.gui.setScreen(new StudioScreen(this)))
 						.bounds(x, y, cw, 16).light().build()); y += 20;
 			}
 			case "crystal_glow" -> {
@@ -576,7 +576,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 						.bounds(x, y, cw, 14).build()); y += 18;
 			}
 			case "language" -> {
-				addRenderableWidget(Ui.glass(Component.translatable("packmixer.language.open"), b -> this.minecraft.setScreen(
+				addRenderableWidget(Ui.glass(Component.translatable("packmixer.language.open"), b -> this.minecraft.gui.setScreen(
 						new net.minecraft.client.gui.screens.options.LanguageSelectScreen(this, options, this.minecraft.getLanguageManager())))
 						.bounds(x, y, cw, 14).build()); y += 18;
 			}
@@ -624,7 +624,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 						rebuildWidgets();
 					}) {
 						@Override
-						protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+						protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 							int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 							g.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, Ui.background(id), x, y, 0f, 0f, w, h, 512, 288, 512, 288);
 							boolean on = id.equals(s.menuBackground);
@@ -632,8 +632,8 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 							String label = getMessage().getString();
 							while (label.length() > 1 && Ui.smallWidth(label) > w - 5) label = label.substring(0, label.length() - 1);
 							Ui.small(g, label, x + 3, y + h - 8, on ? 0xFFFFD86B : Ui.TEXT);
-							if (on) g.renderOutline(x, y, w, h, 0xFFFFD86B);
-							else if (isHoveredOrFocused()) g.renderOutline(x, y, w, h, 0x90FFFFFF);
+							if (on) g.outline(x, y, w, h, 0xFFFFD86B);
+							else if (isHoveredOrFocused()) g.outline(x, y, w, h, 0x90FFFFFF);
 						}
 					});
 				}
@@ -677,11 +677,11 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 						rebuildWidgets();
 					}) {
 						@Override
-						protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+						protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 							int cur = colorSlot == 2 ? HitEffects.second(fx) : fx.color & 0xFFFFFF;
 							g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF000000 | col);
 							if (cur == col) Ice.frame(g, getX() - 1, getY() - 1, getX() + getWidth() + 1, getY() + getHeight() + 1, 0xFFFFFFFF, 1);
-							else if (isHoveredOrFocused()) g.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xC0FFFFFF);
+							else if (isHoveredOrFocused()) g.outline(getX(), getY(), getWidth(), getHeight(), 0xC0FFFFFF);
 						}
 					});
 				}
@@ -729,7 +729,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 				rebuildWidgets();
 			}) {
 				@Override
-				protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+				protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 				}
 			});
 		}
@@ -757,7 +757,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 		rebuildWidgets();
 	}
 
-	private void renderGrid(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderGrid(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		// title: big "Testo" in the brand colours + "Mods", credits under it
 		String a = "Testo", b = " Mods";
 		float sc = 2f;
@@ -782,7 +782,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	}
 
 	/** One card of the Mods grid; on hover it zooms in a little (smoothly, around its middle). */
-	private void gridCard(GuiGraphics g, Object[] c, int mouseX, int mouseY) {
+	private void gridCard(GuiGraphicsExtractor g, Object[] c, int mouseX, int mouseY) {
 		{
 			Entry e = (Entry) c[0];
 			int cx = (int) c[1], cy = (int) c[2], w = (int) c[3], h = (int) c[4];
@@ -839,7 +839,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	private AbstractWidget tab(int x, int y, int w, String label, int count, boolean on, Runnable action) {
 		return new Ui.FlatButton(x, y, w, 13, Component.literal(label), action) {
 			@Override
-			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+			protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 				float sel = Ui.anim("tab" + label, on, 8f), hv = Ui.anim("tabh" + label, isHoveredOrFocused(), 10f);
 				int a = (int) Math.max(sel * 0x40, hv * 0x20);
 				if (a > 0) g.fillGradient(getX(), getY(), getX() + getWidth(), getY() + getHeight(), a << 24 | 0xFFFFFF, (int) (a * 0.5f) << 24 | 0xFFFFFF);
@@ -1007,7 +1007,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 			rebuildWidgets();
 		}) {
 			@Override
-			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+			protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 				boolean on = glowPart.equals(part), auto = part.equals("bloom") && s.crystalBloomColor < 0 || part.equals("glass") && s.crystalGlassColor < 0;
 				Ice.pill(g, getX(), getY(), getX() + getWidth(), getY() + getHeight(), on ? 1f : isHoveredOrFocused() ? 0.5f : 0f, true, name.length() * 13);
 				int left = 5;
@@ -1056,10 +1056,10 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 					rebuildWidgets();
 				}) {
 					@Override
-					protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+					protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 						g.fill(getX(), getY(), getX() + getWidth(), getY() + getHeight(), 0xFF000000 | col);
 						if ((get.getAsInt() & 0xFFFFFF) == col) Ice.frame(g, getX() - 1, getY() - 1, getX() + getWidth() + 1, getY() + getHeight() + 1, 0xFFFFFFFF, 1);
-						else if (isHoveredOrFocused()) g.renderOutline(getX(), getY(), getWidth(), getHeight(), 0xC0FFFFFF);
+						else if (isHoveredOrFocused()) g.outline(getX(), getY(), getWidth(), getHeight(), 0xC0FFFFFF);
 					}
 				});
 			}
@@ -1088,7 +1088,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 			rebuildWidgets();
 		}) {
 			@Override
-			protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+			protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 				boolean on = colorSlot == slot;
 				Ice.pill(g, getX(), getY(), getX() + getWidth(), getY() + getHeight(), on ? 1f : isHoveredOrFocused() ? 0.5f : 0f, true, slot * 13);
 				int col = slot == 2 ? HitEffects.second(fx) : fx.color & 0xFFFFFF;
@@ -1118,7 +1118,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	/** Text field for item ids ("minecraft:" may be left out, * as placeholder), saved while typing. */
 	/** Opens the item picker; the button shows how many items are chosen. */
 	private Ui.GlassButton pickerButton(int x, int y, int w, String headingKey, List<String> current, Consumer<List<String>> set) {
-		return Ui.glass(Component.translatable("packmixer.picker.open", current.size()), b -> this.minecraft.setScreen(
+		return Ui.glass(Component.translatable("packmixer.picker.open", current.size()), b -> this.minecraft.gui.setScreen(
 				new ItemPickerScreen(this, Component.translatable(headingKey), current, list -> {
 					set.accept(list);
 					saved();
@@ -1140,9 +1140,9 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	}
 
 	/** Live previews: dropped items, the totem pop, the hit effects. */
-	private void drawPreview(GuiGraphics g, String id, int px, int py, int pw, int ph) {
+	private void drawPreview(GuiGraphicsExtractor g, String id, int px, int py, int pw, int ph) {
 		g.fill(px, py, px + pw, py + ph, 0x40000000);
-		g.renderOutline(px, py, pw, ph, 0x30FFFFFF);
+		g.outline(px, py, pw, ph, 0x30FFFFFF);
 		g.enableScissor(px + 1, py + 1, px + pw - 1, py + ph - 1);
 		PackMixerConfig.Settings s = PackMixerConfig.settings();
 		float t = (System.currentTimeMillis() % 100000) / 1000f;
@@ -1238,7 +1238,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 			}
 
 			@Override
-			public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+			public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 				int x = getX(), y = getY(), w = getWidth(), h = getHeight();
 				float hv = Ui.anim("slider" + x + "," + y, isHoveredOrFocused(), 9f);
 				if (Ice.on) { // like the reference: name left, value right, thin line with a white knob under it
@@ -1260,7 +1260,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 				g.fill(x, y, x + fill, y + 1, 0x50FFFFFF);
 				Ui.glow(g, x + fill - 1, y - 1, 3, h + 2, 0xFFFFFF, 0.6f + 0.4f * hv);
 				g.fill(x + fill - 1, y - 1, x + fill + 2, y + h + 1, 0xFFFFFFFF);
-				g.renderOutline(x, y, w, h, Ui.mix(0x40FFFFFF, 0x90FFFFFF, hv));
+				g.outline(x, y, w, h, Ui.mix(0x40FFFFFF, 0x90FFFFFF, hv));
 				int tw = UiKit.w(getMessage());
 				int tx = x + fill + 6;
 				if (fill + 6 + tw > w - 4) tx = fill - 6 - tw >= 4 ? x + fill - 6 - tw : x + (w - tw) / 2;
@@ -1308,7 +1308,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		FrameStats.frame();
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
@@ -1317,13 +1317,13 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 		g.pose().popMatrix();
 	}
 
-	private void renderContent(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		shell.drawShell(g, mouseX, mouseY);
 		Ice.on = true;
 		try {
 			if (grid) {
 				renderGrid(g, mouseX, mouseY, delta);
-				super.render(g, mouseX, mouseY, delta);
+				super.extractRenderState(g, mouseX, mouseY, delta);
 				return;
 			}
 			Entry e = entries().stream().filter(en -> en.id.equals(selected)).findFirst().orElse(entries().get(0));
@@ -1345,7 +1345,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 				UiKit.str(g, tr("packmixer.preview_label"), preview[0] + 4, preview[1] + 2, 0xFFFFFFFF, true);
 			}
 			if (durabilityItemsY >= 0) Ui.small(g, tr(itemsLabel), preview != null ? x0 + 16 : (x0 + x1) / 2 - Math.min(x1 - x0 - 28, 340) / 2 + 2, durabilityItemsY + 2, 0xFFC9D4E6);
-			super.render(g, mouseX, mouseY, delta);
+			super.extractRenderState(g, mouseX, mouseY, delta);
 			Ui.drawTips(g, this, mouseX, mouseY);
 		} finally {
 			Ice.on = false;
@@ -1367,7 +1367,7 @@ public class PackMixerSettingsScreen extends Screen implements Backdrop.Still {
 	private void closeAll() {
 		PackMixerConfig.saveSettings();
 		this.minecraft.options.save();
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	@Override

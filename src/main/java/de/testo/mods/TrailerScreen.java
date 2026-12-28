@@ -1,6 +1,6 @@
 package de.testo.mods;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Items;
@@ -111,9 +111,9 @@ public final class TrailerScreen extends Screen {
 	/** packmixer.changelog.1.2.3 – or packmixer.changelog.1.2 for a version without patch number (1.1). */
 	private static String changelogKey(int[] v) {
 		String k3 = "packmixer.changelog." + v[0] + "." + v[1] + "." + v[2];
-		if (net.minecraft.client.resources.language.I18n.exists(k3)) return k3;
+		if (net.minecraft.locale.Language.getInstance().has(k3)) return k3;
 		String k2 = "packmixer.changelog." + v[0] + "." + v[1];
-		return v[2] == 0 && net.minecraft.client.resources.language.I18n.exists(k2) ? k2 : null;
+		return v[2] == 0 && net.minecraft.locale.Language.getInstance().has(k2) ? k2 : null;
 	}
 
 	private static int[] parse(String v) {
@@ -235,7 +235,7 @@ public final class TrailerScreen extends Screen {
 		return super.mouseClicked(event, doubleClick);
 	}
 
-	private void drawScene(GuiGraphics g, int scene, float t, float p, float f, int W, int H) {
+	private void drawScene(GuiGraphicsExtractor g, int scene, float t, float p, float f, int W, int H) {
 		switch (kind[scene]) {
 			case "intro" -> sceneIntro(g, t, p, f, W, H);
 			case "logo" -> sceneLogo(g, t, p, f, W, H);
@@ -274,7 +274,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** One scene at a time: it plays its clip (full brightness at the end, it keeps moving), then waits for "Next". */
-	private void renderSteps(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderSteps(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		float real = time();
 		int W = this.width, H = this.height;
 		if (curStart < 0) curStart = real;
@@ -359,10 +359,10 @@ public final class TrailerScreen extends Screen {
 		// "Next": only when the clip is through
 		btn[2] = 0;
 		if (readyAt >= 0 && leaveAt < 0) nextButton(g, real, W, H, bar, mouseX, mouseY, last);
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 
-	private void nextButton(GuiGraphics g, float real, int W, int H, int bar, int mx, int my, boolean last) {
+	private void nextButton(GuiGraphicsExtractor g, float real, int W, int H, int bar, int mx, int my, boolean last) {
 		float e = ease((real - readyAt) / 0.5f);
 		String label = tr(last ? "packmixer.trailer.done" : "packmixer.trailer.next");
 		int bw = UiKit.width(UiKit.F.B, label) + 36, bh = 18;
@@ -428,7 +428,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		UiKit.frame();
 		if (testTime < 0 && wantFrame < 0) {
 			renderSteps(g, mouseX, mouseY, delta);
@@ -472,7 +472,7 @@ public final class TrailerScreen extends Screen {
 		int pw = (int) (W * clamp(t / LENGTH));
 		g.fill(0, H - 2, pw, H, 0xC0B9A8FF);
 		tex(g, GLOW, pw, H - 1, 18, 10, 0xE8DCFF, 0.8f);
-		if (wantFrame < 0) super.render(g, mouseX, mouseY, delta); // no skip button in the recorded video
+		if (wantFrame < 0) super.extractRenderState(g, mouseX, mouseY, delta); // no skip button in the recorded video
 		renderedFrame = wantFrame;
 	}
 
@@ -485,7 +485,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** A soft picture (glow, rays, twinkle), stretched to w x h around cx / cy, tinted. */
-	static void tex(GuiGraphics g, net.minecraft.resources.Identifier tex, float cx, float cy, float w, float h, int rgb, float alpha) {
+	static void tex(GuiGraphicsExtractor g, net.minecraft.resources.Identifier tex, float cx, float cy, float w, float h, int rgb, float alpha) {
 		int a = (int) (clamp(alpha) * 255);
 		int iw = Math.round(w), ih = Math.round(h);
 		if (a < 2 || iw < 1 || ih < 1) return;
@@ -494,7 +494,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** A deep night sky: slowly moving aurora light, soft light dots floating up, twinkling stars, light rays. */
-	private void background(GuiGraphics g, float t, int W, int H) {
+	private void background(GuiGraphicsExtractor g, float t, int W, int H) {
 		g.fillGradient(0, 0, W, H, 0xFF05041A, 0xFF120A2A);
 		int[] aurora = {0x6A3CFF, 0x2FA8FF, 0xFF4FBF, 0x8A5CFF, 0x22D8C0};
 		for (int i = 0; i < aurora.length; i++) {
@@ -537,7 +537,7 @@ public final class TrailerScreen extends Screen {
 		return UiKit.width(UiKit.F.H, text) * BIG * scale;
 	}
 
-	private static void letters(GuiGraphics g, String text, float x, float y, float scale, int color) {
+	private static void letters(GuiGraphicsExtractor g, String text, float x, float y, float scale, int color) {
 		if ((color >>> 24) < 4) return;
 		g.pose().pushMatrix();
 		g.pose().translate(x, y + 3.5f * scale);
@@ -546,7 +546,7 @@ public final class TrailerScreen extends Screen {
 		g.pose().popMatrix();
 	}
 
-	private void bigText(GuiGraphics g, String text, float cx, float y, float scale, int color, float alpha, boolean brand) {
+	private void bigText(GuiGraphicsExtractor g, String text, float cx, float y, float scale, int color, float alpha, boolean brand) {
 		if (alpha <= 0.02f) return;
 		int a = (int) (alpha * 255);
 		float x = cx - width(text, scale) / 2f;
@@ -569,7 +569,7 @@ public final class TrailerScreen extends Screen {
 	private int sceneNumber;
 
 	/** Scene title at the top: a "NEW 1 / 3" badge, the new feature (up to 2 lines) and a glowing line under it. */
-	private void title(GuiGraphics g, String text, float p, float f, int W, int H) {
+	private void title(GuiGraphicsExtractor g, String text, float p, float f, int W, int H) {
 		if (text == null) text = "";
 		float e = ease(p * 4);
 		float y = H * 0.1f - (1 - e) * 10;
@@ -628,7 +628,7 @@ public final class TrailerScreen extends Screen {
 			new Ui.Icon(Items.MACE), new Ui.Icon(Items.TORCH)};
 
 	/** A mace falls onto the figure, then the mace effect. */
-	private void sceneMace(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneMace(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int bh = Math.min(bottom - top, 240), bw = (int) Math.min(W * 0.55f, bh * 1.8f);
@@ -660,7 +660,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** A hotbar: protected items show a lock and stay when you press Q; others fly out. */
-	private void sceneLock(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneLock(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int slot = (int) Math.min(34, W * 0.06f), n = bar.length;
@@ -695,13 +695,13 @@ public final class TrailerScreen extends Screen {
 			String key = "Q";
 			int kx = x0 + sel * slot + slot / 2 - 6, ky = y0 - 22;
 			Ice.pill(g, kx, ky, kx + 12, ky + 12, 1, true, 3);
-			g.drawString(this.font, key, kx + 4, ky + 2, 0xFFFFFFFF, true);
+			g.text(this.font, key, kx + 4, ky + 2, 0xFFFFFFFF, true);
 			String msg = locked[sel] ? tr("packmixer.trailer.kept") : tr("packmixer.trailer.dropped");
 			bigText(g, msg, W / 2f, y0 + slot + 14, 1.3f, locked[sel] ? 0xFFD25A : 0xC9D4E6, f, false);
 		}
 	}
 
-	private static void lock(GuiGraphics g, int lx, int ly) {
+	private static void lock(GuiGraphicsExtractor g, int lx, int ly) {
 		g.fill(lx + 1, ly, lx + 5, ly + 1, 0xFF2A2638);
 		g.fill(lx, ly + 1, lx + 1, ly + 3, 0xFF2A2638);
 		g.fill(lx + 5, ly + 1, lx + 6, ly + 3, 0xFF2A2638);
@@ -715,7 +715,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** One of the mod's own effect pictures (textures/item/fx), tinted, centred on cx / cy. */
-	private static void fxPic(GuiGraphics g, String name, float cx, float cy, float size, int rgb, float alpha) {
+	private static void fxPic(GuiGraphicsExtractor g, String name, float cx, float cy, float size, int rgb, float alpha) {
 		int a = (int) (clamp(alpha) * 255);
 		if (a < 3 || size < 1) return;
 		int s = Math.round(size);
@@ -725,7 +725,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** New cosmetics: the glowing effects around a star (flames, frost, galaxy or hearts, changing per line). */
-	private void sceneCosmetics(GuiGraphics g, float t, float p, float f, int W, int H, int scene) {
+	private void sceneCosmetics(GuiGraphicsExtractor g, float t, float p, float f, int W, int H, int scene) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int style = scene % 4;
@@ -766,7 +766,7 @@ public final class TrailerScreen extends Screen {
 		}
 	}
 
-	private void piece(GuiGraphics g, int style, float[] q, float lt, float R, float f) {
+	private void piece(GuiGraphicsExtractor g, int style, float[] q, float lt, float R, float f) {
 		float depth = 0.75f + 0.25f * q[2];
 		switch (style) {
 			case 0 -> { // ring of flames
@@ -787,7 +787,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** Anything else that is new: a glowing star with the text. */
-	private void sceneGeneric(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneGeneric(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		float e = ease(p * 2.5f);
@@ -806,7 +806,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** "Introducing..." typed in, with a light that grows behind it. */
-	private void sceneIntro(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneIntro(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		String s = tr("packmixer.trailer.intro");
 		int shown = Math.min(s.length(), (int) (s.length() * clamp(p * 1.6f)));
 		float e = ease(p * 1.5f);
@@ -821,7 +821,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** The logo: grows out of a flash of light, a shine runs over it, rays turn behind it. */
-	private void sceneLogo(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneLogo(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		float e = ease(p * 2.2f);
 		float sc = 3.0f + 1.6f * e;
 		float y = H / 2f - 30;
@@ -867,7 +867,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** Studio: a totem gets painted pixel by pixel on the canvas, then it pops out as the finished item. */
-	private void sceneStudio(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneStudio(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int[] px = totem();
@@ -952,7 +952,7 @@ public final class TrailerScreen extends Screen {
 	private static final String[] TRAILER_COLOUR_NAMES = {"pink", "cyan", "green", "yellow", "red", "purple"};
 
 	/** Crystal Glow: the real end crystal (Minecraft's own renderer) with its core glowing, the colour changing. */
-	private void sceneCrystal(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneCrystal(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		float lt = t - sceneStart;
 		int k = (int) (lt / 0.85f) % TRAILER_COLOURS.length;
@@ -990,7 +990,7 @@ public final class TrailerScreen extends Screen {
 	static final net.minecraft.resources.Identifier NOTE = fx("note");
 
 	/** The trailer itself: a record turning, an equalizer to the music, notes floating up. */
-	private void sceneMusic(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneMusic(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		float e = ease(p * 3);
@@ -1039,7 +1039,7 @@ public final class TrailerScreen extends Screen {
 	private final Ui.Icon totem = new Ui.Icon(Items.TOTEM_OF_UNDYING);
 
 	/** Pop Chams: a player pops a totem, a neon outline flashes round him and slowly fades, the colour changes. */
-	private void sceneChams(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneChams(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int stage = bottom - top;
@@ -1101,7 +1101,7 @@ public final class TrailerScreen extends Screen {
 	private static final String[] FX_SHOTS = {"dragon_aura", "domain", "thunder_aura", "flame_pillars", "void_aura", "sakura", "demon", "waves"};
 
 	/** The 3D effects: real pictures from the game sliding past, the one in the middle big with its name. */
-	private void sceneFx3d(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneFx3d(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int stage = bottom - top;
@@ -1139,7 +1139,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** The phone: the real phone screen rises in the middle, messages and a call pop up next to it. */
-	private void scenePhone(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void scenePhone(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		var pc = de.testo.mods.phone.mc.PhoneClient.get();
@@ -1180,7 +1180,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** The Doom pack's sky: a green storm, the vortex turning above, the eclipsed moon, lightning now and then. */
-	private void sceneDoomSky(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneDoomSky(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		int x0 = (int) (W * 0.12f), x1 = W - x0, y0 = top, y1 = bottom;
 		if (f < 0.05f) return;
@@ -1239,7 +1239,7 @@ public final class TrailerScreen extends Screen {
 	private final java.util.List<net.minecraft.resources.Identifier> xmasTex = new java.util.ArrayList<>();
 
 	/** The christmas totem: all 8 eye colours in a row, bobbing, with a soft light behind them. */
-	private void sceneXmasTotem(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneXmasTotem(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		if (xmasTex.isEmpty()) {
@@ -1273,7 +1273,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** No Hotbar Dropping: Q is pressed on every slot, nothing leaves the hotbar. */
-	private void sceneHotbar(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneHotbar(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int n = bar.length;
@@ -1306,7 +1306,7 @@ public final class TrailerScreen extends Screen {
 			g.nextStratum();
 			int kx = x0 + sel * slot + slot / 2 - 7, ky = y0 - 24;
 			Ice.pill(g, kx, ky, kx + 14, ky + 14, 1, true, 3);
-			g.drawString(this.font, "Q", kx + 5, ky + 3, 0xFFFFFFFF, true);
+			g.text(this.font, "Q", kx + 5, ky + 3, 0xFFFFFFFF, true);
 			float q = clamp((inSel - 0.4f) * 4);
 			int bs = (int) (slot * 0.5f);
 			Ui.item(g, barrier, x0 + sel * slot + slot - bs + 2, y0 + slot - bs + 2, bs);
@@ -1315,7 +1315,7 @@ public final class TrailerScreen extends Screen {
 		}
 	}
 
-	private void sceneMods(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneMods(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		float e = ease(p * 3);
 		if (f < 0.05f) return;
@@ -1339,7 +1339,7 @@ public final class TrailerScreen extends Screen {
 		}
 	}
 
-	private void sceneEffects(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneEffects(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		String[] types = {"SHOCKWAVE", "PORTAL", "LIGHTNING", "SHATTER", "GALAXY", "SUPERNOVA"};
 		int k = (int) (pLoop * types.length) % types.length;
@@ -1358,7 +1358,7 @@ public final class TrailerScreen extends Screen {
 		bigText(g, name, W / 2f, y + bh + 10, 1.5f, 0xFFFFFF, f, false);
 	}
 
-	private void sceneLoot(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneLoot(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int bh = Math.min(bottom - top - 22, 210), bw = (int) Math.min(W * 0.36f, bh * 1.45f);
@@ -1379,7 +1379,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** A sky that runs from sunset into a starry night. */
-	private void sceneSky(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneSky(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		int x0 = (int) (W * 0.12f), x1 = W - x0, y0 = top, y1 = bottom;
 		if (f < 0.05f) return;
@@ -1415,7 +1415,7 @@ public final class TrailerScreen extends Screen {
 	// ------------------------------------------------------------------ 1.16.8
 
 	/** Pets: all six turning, popping in one after the other, a name over each, a soft light under them. */
-	private void scenePets(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void scenePets(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		java.util.List<String> ids = Pets.IDS;
@@ -1438,7 +1438,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** Mantles: a carousel turning in the light, the one in front big with its name. */
-	private void sceneMantles(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneMantles(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		java.util.List<String> ids = Cosmetics.Slot.MANTLE.items.subList(1, Math.min(8, Cosmetics.Slot.MANTLE.items.size()));
@@ -1467,7 +1467,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** Doom hood and mantle: big, turning, in a green storm that swirls behind them. */
-	private void sceneDoom(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneDoom(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int stage = bottom - top;
@@ -1499,7 +1499,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** Helmets, masks, eyes and leg items popping in as a wall of turning pictures, a light running over them. */
-	private void sceneGear(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneGear(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		java.util.List<String> ids = new java.util.ArrayList<>();
@@ -1543,7 +1543,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** The V4 and Christmas V4 packs: their pictures flip in, in two rows, each with its colour as light. */
-	private void scenePacks(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void scenePacks(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		java.util.List<V1Packs.V1> packs = new java.util.ArrayList<>();
@@ -1580,7 +1580,7 @@ public final class TrailerScreen extends Screen {
 			new Ui.Icon(Items.NETHERITE_SWORD), new Ui.Icon(Items.OBSIDIAN), new Ui.Icon(Items.ENDER_PEARL), new Ui.Icon(Items.COBWEB), new Ui.Icon(Items.EXPERIENCE_BOTTLE)};
 
 	/** InvSee: an inventory window fills up, the list on the left counts the totems, crystals and apples. */
-	private void sceneInvsee(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneInvsee(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int stage = bottom - top;
@@ -1614,18 +1614,18 @@ public final class TrailerScreen extends Screen {
 		g.fill(lxo, ly, lxo + listW, ly + lh, (int) (f * 0xD0) << 24 | 0x141414);
 		g.fill(lxo, ly, lxo + listW, ly + 1, (int) (f * 255) << 24 | 0x3A3A3A);
 		g.fill(lxo, ly + lh - 1, lxo + listW, ly + lh, (int) (f * 255) << 24 | 0x3A3A3A);
-		g.drawString(this.font, who, lxo + 8, ly + 7, (int) (f * 255) << 24 | 0xFFFFFF, true);
+		g.text(this.font, who, lxo + 8, ly + 7, (int) (f * 255) << 24 | 0xFFFFFF, true);
 		g.fill(lxo + 1, ly + 18, lxo + listW - 1, ly + 19, (int) (f * 255) << 24 | 0xE8B83A);
 		for (int k = 0; k < 3; k++) {
 			int y = ly + 23 + k * 17;
 			Ui.item(g, invFill[k], lxo + 6, y - 1, 16);
-			g.drawString(this.font, names[k], lxo + 26, y + 3, (int) (f * 255) << 24 | 0x7CFF6A, true);
+			g.text(this.font, names[k], lxo + 26, y + 3, (int) (f * 255) << 24 | 0x7CFF6A, true);
 			String c = "x" + counts[k];
-			g.drawString(this.font, c, lxo + listW - 8 - this.font.width(c), y + 3, (int) (f * 255) << 24 | 0xFFC832, true);
+			g.text(this.font, c, lxo + listW - 8 - this.font.width(c), y + 3, (int) (f * 255) << 24 | 0xFFC832, true);
 		}
 	}
 
-	private void sceneOutro(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneOutro(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		float e = ease(p * 2.5f);
 		float y = H / 2f - 40;
 		g.pose().pushMatrix();
@@ -1655,7 +1655,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** A 16:9 picture that fills the screen; zoom 1 = just filled, dx / dy move it inside (-1..1). */
-	private static void cover(GuiGraphics g, net.minecraft.resources.Identifier id, int W, int H, float zoom, float dx, float dy, float alpha) {
+	private static void cover(GuiGraphicsExtractor g, net.minecraft.resources.Identifier id, int W, int H, float zoom, float dx, float dy, float alpha) {
 		if (alpha < 0.01f) return;
 		float s = Math.max(W / 16f, H / 9f) * zoom, w = 16 * s, h = 9 * s;
 		float x = (W - w) / 2f * (1 + dx), y = (H - h) / 2f * (1 + dy);
@@ -1667,7 +1667,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** One picture after the other over the whole screen, slowly moving, the next one fades in over it. */
-	private void sceneCovers(GuiGraphics g, float t, float p, float f, int W, int H, String name, int n, float each) {
+	private void sceneCovers(GuiGraphicsExtractor g, float t, float p, float f, int W, int H, String name, int n, float each) {
 		float pos = Math.max(0, t - sceneStart) / each;
 		int i = (int) pos;
 		float in = pos - i, mix = clamp(in / 0.28f);
@@ -1683,7 +1683,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** Framed pictures one behind the other, the middle one in front; they move on by themselves. */
-	private void carousel(GuiGraphics g, String name, int n, float t, float p, float f, int W, float each) {
+	private void carousel(GuiGraphicsExtractor g, String name, int n, float t, float p, float f, int W, float each) {
 		int stage = bottom - top - 4, ch = stage, cw = ch * 16 / 9;
 		if (cw > W * 0.62f) {
 			cw = (int) (W * 0.62f);
@@ -1712,18 +1712,18 @@ public final class TrailerScreen extends Screen {
 		g.nextStratum();
 	}
 
-	private void sceneMenu12(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneMenu12(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f > 0.05f) carousel(g, "menu", 6, t, p, f, W, 1.05f);
 	}
 
-	private void sceneCards(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneCards(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f > 0.05f) carousel(g, "cards", 3, t, p, f, W, 1.6f);
 	}
 
 	/** Two rows of worlds in the colours of the new packs, moving in opposite directions. */
-	private void sceneColorPacks(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneColorPacks(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		int h = Math.min((bottom - top - 8) / 2, (int) (W * 0.2f)), w = h * 16 / 9, y0 = top + (bottom - top - 2 * h - 6) / 2;
@@ -1741,7 +1741,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** The six V5 skies as tall slices next to each other, each with its name. */
-	private void sceneV5(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneV5(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		String[] names = {"Nebula", "Magma", "Polar", "Hanami", "Abyss", "Singularität"};
 		int n = names.length;
 		for (int i = 0; i < n; i++) {
@@ -1762,7 +1762,7 @@ public final class TrailerScreen extends Screen {
 	}
 
 	/** The new badge, large. */
-	private void sceneBadge(GuiGraphics g, float t, float p, float f, int W, int H) {
+	private void sceneBadge(GuiGraphicsExtractor g, float t, float p, float f, int W, int H) {
 		title(g, heading, p, f, W, H);
 		if (f < 0.05f) return;
 		float e = ease(p * 3), cy = (top + bottom) / 2f - 6;
@@ -1793,7 +1793,7 @@ public final class TrailerScreen extends Screen {
 		music = null;
 		testTime = -1;
 		wantFrame = -1;
-		this.minecraft.setScreen(next);
+		this.minecraft.gui.setScreen(next);
 	}
 
 	@Override

@@ -1,6 +1,6 @@
 package de.testo.mods;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.I18n;
@@ -168,7 +168,7 @@ public final class ItemPickerScreen extends Screen implements Backdrop.Still {
 				if (onlyChosen) rebuildWidgets();
 			}) {
 				@Override
-				protected void renderContents(GuiGraphics g, int mouseX, int mouseY, float delta) {
+				protected void extractContents(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 					boolean on = isChosen(e), hover = isHoveredOrFocused();
 					if (hover) hovered = e;
 					float a = Ui.anim("pick" + e.id, on, 10f);
@@ -210,7 +210,7 @@ public final class ItemPickerScreen extends Screen implements Backdrop.Still {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		Ice.on = true;
 		try {
 			Ui.header(g, this.width, null);
@@ -232,7 +232,7 @@ public final class ItemPickerScreen extends Screen implements Backdrop.Still {
 			hovered = null;
 			int glideY = Math.round(glide.now());
 			if (glideY != 0) Ui.hide(cells);
-			super.render(g, mouseX, mouseY, delta);
+			super.extractRenderState(g, mouseX, mouseY, delta);
 			if (glideY != 0) Ui.drawShifted(g, cells, glideY, gx - 2, gy - 1, x1 - 16, gy + rows * cell, mouseX, mouseY, delta);
 			if (shown.isEmpty()) {
 				String none = Component.translatable("packmixer.picker.none").getString();
@@ -250,6 +250,6 @@ public final class ItemPickerScreen extends Screen implements Backdrop.Still {
 	@Override
 	public void onClose() {
 		done.accept(new ArrayList<>(chosen));
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 }

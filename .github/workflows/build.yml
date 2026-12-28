@@ -57,9 +57,18 @@ jobs:
         run: |
           VER=$(grep '^version=' gradle.properties | cut -d= -f2)
           if ! gh release view "v$VER" > /dev/null 2>&1; then
-            gh release create "v$VER" build/libs/testo-mods-*.jar --title "Testo Mods v$VER" \
-              --notes "Testo Mods – die Mods aus Testo Styles ohne Texturen und Cosmetics. Made by Testo. Lege die .jar in deinen mods-Ordner (Minecraft 1.21.11, Fabric + Fabric API). Nicht zusammen mit Testo Styles benutzen – dort sind die Mods schon drin."
+            gh release create "v$VER" build/libs/testo-mods-*.jar --target "$GITHUB_SHA" --title "Testo Mods v$VER" \
+              --notes "Testo Mods – die Mods aus Testo Styles plus das Testo-Handy, ohne Texturen und Cosmetics. Made by Testo. Minecraft 1.21.11: testo-mods-$VER.jar, Minecraft 26.2: testo-mods-$VER+mc26.2.jar – in den mods-Ordner legen (Fabric + Fabric API). Nicht zusammen mit Testo Styles benutzen – dort sind die Mods schon drin."
           fi
+      - name: add the Minecraft 26.2 jar to the release (branch mc26.2)
+        if: github.ref == 'refs/heads/mc26.2'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER=$(grep '^version=' gradle.properties | cut -d= -f2)
+          # the release itself is made by the 1.21.11 build on main: wait for it
+          for i in $(seq 1 40); do gh release view "v$VER" > /dev/null 2>&1 && break; sleep 30; done
+          gh release upload "v$VER" build/libs/testo-mods-*+mc26.2.jar --clobber
       - name: publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2

@@ -1,7 +1,7 @@
 package de.testo.mods;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
@@ -184,7 +184,7 @@ public class OnlinePacksScreen extends Screen implements Backdrop.Still {
 	private final long openedAt = System.currentTimeMillis();
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
 		g.pose().translate(0, (1 - in) * 6);
@@ -192,7 +192,7 @@ public class OnlinePacksScreen extends Screen implements Backdrop.Still {
 		g.pose().popMatrix();
 	}
 
-	private void renderContent(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	private void renderContent(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		Ui.window(g, px0, py0, px1, py1);
 		Ui.headerBar(g, px0, py0, px1);
 		int visible = Math.max(1, (py1 - 18 - listY0) / rowH);
@@ -206,7 +206,7 @@ public class OnlinePacksScreen extends Screen implements Backdrop.Still {
 		g.disableScissor();
 
 		if (gy != 0) Ui.hide(rowWidgets);
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		if (gy != 0) Ui.drawShifted(g, rowWidgets, gy, px0 + 2, listY0 - 2, px1 - 2, listY1, mouseX, mouseY, delta);
 
 		Ui.header(g, this.width, Component.translatable("packmixer.online").getString());
@@ -245,7 +245,7 @@ public class OnlinePacksScreen extends Screen implements Backdrop.Still {
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 
 	@Override

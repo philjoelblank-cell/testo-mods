@@ -2,7 +2,7 @@ package de.testo.mods;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.resources.language.I18n;
@@ -26,8 +26,8 @@ public final class ChangelogScreen extends Screen implements Backdrop.Still {
 		this.version = version;
 		String key = "packmixer.changelog." + version;
 		// a small version without notes of its own (1.2.1) shows those of its series (1.2)
-		if (!I18n.exists(key) && version.indexOf('.') != version.lastIndexOf('.')) key = key.substring(0, key.lastIndexOf('.'));
-		if (I18n.exists(key)) for (String l : I18n.get(key).split("\n")) raw.add(l);
+		if (!net.minecraft.locale.Language.getInstance().has(key) && version.indexOf('.') != version.lastIndexOf('.')) key = key.substring(0, key.lastIndexOf('.'));
+		if (net.minecraft.locale.Language.getInstance().has(key)) for (String l : I18n.get(key).split("\n")) raw.add(l);
 	}
 
 	static String modVersion() {
@@ -52,7 +52,7 @@ public final class ChangelogScreen extends Screen implements Backdrop.Still {
 		PackMixerConfig.saveSettings();
 		if (TrailerScreen.news(v, since).isEmpty()) return; // nothing that this player has not seen yet
 		Minecraft mc = Minecraft.getInstance();
-		mc.execute(() -> mc.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v, since)));
+		mc.execute(() -> mc.gui.setScreen(new TrailerScreen(new ChangelogScreen(screen, v), v, since)));
 	}
 
 	/** One line on the screen: the name of a news item is bold, the rest normal. */
@@ -118,7 +118,7 @@ public final class ChangelogScreen extends Screen implements Backdrop.Still {
 	}
 
 	@Override
-	public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 		float in = Ui.intro(openedAt);
 		g.pose().pushMatrix();
 		g.pose().translate(0, (1 - in) * 6);
@@ -145,12 +145,12 @@ public final class ChangelogScreen extends Screen implements Backdrop.Still {
 			UiKit.round(g, px1 - 9, y0 + 3, 3, h, 1, 0x22FFFFFF);
 			UiKit.round(g, px1 - 9, y0 + 3 + (int) Math.round((h - bar) * scroll / max), 3, bar, 1, UiKit.accent());
 		}
-		super.render(g, mouseX, mouseY, delta);
+		super.extractRenderState(g, mouseX, mouseY, delta);
 		g.pose().popMatrix();
 	}
 
 	@Override
 	public void onClose() {
-		this.minecraft.setScreen(parent);
+		this.minecraft.gui.setScreen(parent);
 	}
 }

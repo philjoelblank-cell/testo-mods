@@ -3,7 +3,7 @@ package de.testo.mods;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.resources.language.I18n;
@@ -193,12 +193,12 @@ final class UiKit {
 	}
 
 	/** Text with its capital letters centred on cy. */
-	static void text(GuiGraphics g, F f, String s, float x, float cy, int color) {
+	static void text(GuiGraphicsExtractor g, F f, String s, float x, float cy, int color) {
 		if ((color >>> 24) < 4 || s.isEmpty()) return;
 		float y = snap(cy + 0.36f * f.size - 7);
 		g.pose().pushMatrix();
 		g.pose().translate(snap(x), y);
-		g.drawString(Minecraft.getInstance().font, of(f, s).line, 0, 0, color, false);
+		g.text(Minecraft.getInstance().font, of(f, s).line, 0, 0, color, false);
 		g.pose().popMatrix();
 	}
 
@@ -239,18 +239,18 @@ final class UiKit {
 		return old(text).width;
 	}
 
-	static void str(GuiGraphics g, Object text, int x, int y, int color) {
+	static void str(GuiGraphicsExtractor g, Object text, int x, int y, int color) {
 		str(g, text, x, y, color, false);
 	}
 
-	static void str(GuiGraphics g, Object text, int x, int y, int color, boolean shadow) {
+	static void str(GuiGraphicsExtractor g, Object text, int x, int y, int color, boolean shadow) {
 		if ((color >>> 24) < 4) return;
 		checkScale();
-		g.drawString(Minecraft.getInstance().font, old(text).line, x, y, color, false);
+		g.text(Minecraft.getInstance().font, old(text).line, x, y, color, false);
 	}
 
 	/** Window of the other screens: the same night sky and glass as the main menu. */
-	static void window(GuiGraphics g, int x0, int y0, int x1, int y1) {
+	static void window(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1) {
 		frame();
 		int w = x1 - x0, h = y1 - y0;
 		shadow(g, x0, y0, w, h, 0.85f);
@@ -262,7 +262,7 @@ final class UiKit {
 		plate(g, x0, y0, w, h, 11, RIM, 0x55FFFFFF);
 	}
 
-	static void center(GuiGraphics g, F f, String s, float cx, float cy, int color) {
+	static void center(GuiGraphicsExtractor g, F f, String s, float cx, float cy, int color) {
 		text(g, f, s, cx - width(f, s) / 2f, cy, color);
 	}
 
@@ -323,7 +323,7 @@ final class UiKit {
 		});
 	}
 
-	private static void nine(GuiGraphics g, Identifier id, int x, int y, int w, int h, int r, int color, boolean middle) {
+	private static void nine(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int r, int color, boolean middle) {
 		int p = r * scale, n = p * 2 + 2;
 		int mw = w - 2 * r, mh = h - 2 * r;
 		g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0, 0, r, r, p, p, n, n, color);
@@ -348,13 +348,13 @@ final class UiKit {
 		}
 	}
 
-	static void round(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+	static void round(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
 		if ((color >>> 24) == 0 || w <= 0 || h <= 0) return;
 		r = Math.max(1, Math.min(r, Math.min(w, h) / 2));
 		nine(g, shape(r, false), x, y, w, h, r, color, true);
 	}
 
-	static void ring(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+	static void ring(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
 		if ((color >>> 24) == 0 || w <= 0 || h <= 0) return;
 		r = Math.max(1, Math.min(r, Math.min(w, h) / 2));
 		nine(g, shape(r, true), x, y, w, h, r, color, false);
@@ -375,7 +375,7 @@ final class UiKit {
 	private static final Map<Long, Plate> PLATES = new HashMap<>();
 	private static final int MAX_PLATES = 120;
 
-	static void plate(GuiGraphics g, int x, int y, int w, int h, int r, int kind, int color) {
+	static void plate(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int kind, int color) {
 		if ((color >>> 24) == 0 || w <= 1 || h <= 1) return;
 		int W = w * scale, H = h * scale, R = Math.min(r, Math.min(w, h) / 2) * scale;
 		long key = ((long) W << 40) | ((long) H << 20) | (R << 4) | kind;
@@ -413,7 +413,7 @@ final class UiKit {
 	/** A texture that lives on the graphics card only (big ones would take several MB of memory a second time). */
 	private static DynamicTexture uploaded(String name, NativeImage img) {
 		DynamicTexture t = new DynamicTexture(() -> name, img);
-		t.setPixels(null);
+		img.close(); // it is uploaded; the texture itself may still be asked for it, so it is closed but not gone
 		return t;
 	}
 
@@ -451,7 +451,7 @@ final class UiKit {
 	}
 
 	/** Dark glass with a bright upper rim. */
-	static void glass(GuiGraphics g, int x, int y, int w, int h, int r, int color) {
+	static void glass(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, int color) {
 		round(g, x, y, w, h, r, color);
 		plate(g, x, y, w, h, r, RIM, 0x30FFFFFF);
 	}
@@ -459,7 +459,7 @@ final class UiKit {
 	private static final Identifier HERO_A = tex("hero_a"), HERO_B = tex("hero_b"), BEAM = tex("beam"), FLOOR = tex("floor");
 
 	/** The night sky behind the menu, in the accent colour, slowly drifting; cut to a rounded window. */
-	static void sky(GuiGraphics g, int x, int y, int w, int h, int r, float strength, float shift) {
+	static void sky(GuiGraphicsExtractor g, int x, int y, int w, int h, int r, float strength, float shift) {
 		int R = r * scale, W = w * scale, H = h * scale;
 		double s = Math.max(W / 1440.0, H / 810.0) * 1.07;
 		int tw = (int) Math.ceil(1440 * s), th = (int) Math.ceil(810 * s);
@@ -491,7 +491,7 @@ final class UiKit {
 	}
 
 	/** Spotlights and the turning ring the figure stands on. Feet at (cx, feet), ring w wide. */
-	static void stage(GuiGraphics g, int cx, int feet, int top, int w) {
+	static void stage(GuiGraphicsExtractor g, int cx, int feet, int top, int w) {
 		float t = still() ? 0 : (float) (now / 1000);
 		int a = accent(), b = accent2(), h = feet - top + w / 8;
 		if (!PackMixerConfig.settings().uiPerformance) {
@@ -518,7 +518,7 @@ final class UiKit {
 	}
 
 	/** Small lights rising through an area. */
-	static void dust(GuiGraphics g, int x, int y, int w, int h, int n, int color) {
+	static void dust(GuiGraphicsExtractor g, int x, int y, int w, int h, int n, int color) {
 		if (still()) return;
 		float t = (float) (now / 1000);
 		for (int i = 0; i < n; i++) {
@@ -533,12 +533,12 @@ final class UiKit {
 	}
 
 	/** Light around something chosen. */
-	static void halo(GuiGraphics g, int x, int y, int w, int h, int color) {
+	static void halo(GuiGraphicsExtractor g, int x, int y, int w, int h, int color) {
 		around(g, HALO, x, y, w, h, color, Math.min(w, h) < 26 ? 6 : 12);
 	}
 
 	/** The Testo emblem in the accent colour. */
-	static void emblem(GuiGraphics g, int cx, int cy, int size) {
+	static void emblem(GuiGraphicsExtractor g, int cx, int cy, int size) {
 		glow(g, cx, cy, size * 2, size * 2, alpha(accent(), 0.55f));
 		int[] c = {accent(), alpha(accent2(), 0.95f), 0xFFFFFFFF};
 		for (int i = 0; i < 3; i++) g.blit(RenderPipelines.GUI_TEXTURED, EMBLEM[i], cx - size / 2, cy - size / 2, 0, 0, size, size, 128, 128, 128, 128, c[i]);
@@ -576,7 +576,7 @@ final class UiKit {
 		}
 
 		@Override
-		public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float delta) {
+		public void extractWidgetRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
 			hover.set(isHovered() || isFocused() ? 1 : 0);
 			int x = getX() - (framed ? 0 : 5), y = getY() - (framed ? 0 : 3), w = getWidth() + (framed ? 0 : 8), h = getHeight() + (framed ? 0 : 4);
 			glass(g, x, y, w, h, 6, Ui.mix(0xB8262633, 0xF03A3A52, hover.get()));
@@ -614,18 +614,18 @@ final class UiKit {
 	private static final Map<String, Identifier> ICONS = new HashMap<>();
 
 	/** Soft light, w x h around its centre. */
-	static void glow(GuiGraphics g, int cx, int cy, int w, int h, int color) {
+	static void glow(GuiGraphicsExtractor g, int cx, int cy, int w, int h, int color) {
 		if ((color >>> 24) == 0 || PackMixerConfig.settings().uiPerformance) return;
 		g.blit(RenderPipelines.GUI_TEXTURED, GLOW, cx - w / 2, cy - h / 2, 0, 0, w, h, 128, 128, 128, 128, color);
 	}
 
 	/** Shadow around a window. */
-	static void shadow(GuiGraphics g, int x, int y, int w, int h, float strength) {
+	static void shadow(GuiGraphicsExtractor g, int x, int y, int w, int h, float strength) {
 		around(g, SHADOW, x, y, w, h, alpha(0xFF000000, strength), 24);
 	}
 
 	/** Border light or shadow, o units wide (6, 12 or 24). */
-	private static void around(GuiGraphics g, Identifier id, int x, int y, int w, int h, int color, int o) {
+	private static void around(GuiGraphicsExtractor g, Identifier id, int x, int y, int w, int h, int color, int o) {
 		if ((color >>> 24) == 0 || PackMixerConfig.settings().uiPerformance) return;
 		int k = 48 / o, W = w + 2 * o, H = h + 2 * o, c = Math.min(88 / k, Math.min(W, H) / 2), X = x - o, Y = y - o;
 		int[] px = {X, X + c, X + W - c}, py = {Y, Y + c, Y + H - c}, pw = {c, W - 2 * c, c}, ph = {c, H - 2 * c, c}, u = {0, 94, 192 - c * k}, uw = {c * k, 4, c * k};
@@ -634,7 +634,7 @@ final class UiKit {
 				if ((i != 1 || j != 1) && pw[i] > 0 && ph[j] > 0) g.blit(RenderPipelines.GUI_TEXTURED, id, px[i], py[j], u[i], u[j], pw[i], ph[j], uw[i], uw[j], 192, 192, color);
 	}
 
-	static void icon(GuiGraphics g, String name, int cx, int cy, int size, int color) {
+	static void icon(GuiGraphicsExtractor g, String name, int cx, int cy, int size, int color) {
 		Identifier id = ICONS.computeIfAbsent(name, n -> tex("i_" + n));
 		g.pose().pushMatrix();
 		g.pose().translate(snap(cx - size / 2f), snap(cy - size / 2f));

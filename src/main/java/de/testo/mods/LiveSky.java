@@ -5,18 +5,19 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.pipeline.BindGroupLayout;
 import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.shaders.UniformType;
 import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
@@ -29,7 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
+import java.util.Optional;
 
 /**
  * The live skies of the Testo packs: drawn by a shader every frame (black hole, galaxy, northern lights ...) instead
@@ -134,18 +135,22 @@ final class LiveSky {
 			boolean dome = k.startsWith("dome_"), toWorld = k.equals("show") || dome;
 			boolean flat = k.startsWith("base_") || k.startsWith("cloud_") || k.equals("smooth");
 			RenderPipeline.Builder b = RenderPipeline.builder()
-					.withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
-					.withUniform("Projection", UniformType.UNIFORM_BUFFER)
+					.withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
 					.withLocation(id("pipeline/live_sky_" + k))
 					.withVertexShader(id(flat ? "core/testo_sky_flat" : "core/testo_sky"))
 					.withFragmentShader(id("core/testo_sky_" + k))
-					.withDepthTestFunction(toWorld ? DepthTestFunction.LEQUAL_DEPTH_TEST : DepthTestFunction.NO_DEPTH_TEST)
-					.withDepthWrite(false)
 					.withCull(false)
-					.withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.QUADS);
-			if (flat) b.withoutBlend();
-			else b.withBlend(BlendFunction.TRANSLUCENT);
-			for (int i = 0; i < (dome ? 4 : k.equals("show") || k.equals("smooth") ? 1 : 0); i++) b.withSampler("Sampler" + i);
+					.withVertexBinding(0, DefaultVertexFormat.POSITION_TEX_COLOR)
+					.withPrimitiveTopology(com.mojang.blaze3d.PrimitiveTopology.QUADS)
+					.withColorTargetState(new ColorTargetState(flat ? Optional.empty() : Optional.of(BlendFunction.TRANSLUCENT), com.mojang.blaze3d.GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_ALL));
+			// depth goes from 1 (near) to 0 (far) here
+			if (toWorld) b.withDepthStencilState(new DepthStencilState(com.mojang.blaze3d.platform.CompareOp.GREATER_THAN_OR_EQUAL, false));
+			int samplers = dome ? 4 : k.equals("show") || k.equals("smooth") ? 1 : 0;
+			if (samplers > 0) {
+				BindGroupLayout.Builder l = BindGroupLayout.builder();
+				for (int i = 0; i < samplers; i++) l.withSampler("Sampler" + i);
+				b.withBindGroupLayout(l.build());
+			}
 			return b.build();
 		});
 	}
@@ -192,13 +197,13 @@ final class LiveSky {
 				renderDome(mc, s, rain);
 				return true;
 			}
-			int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;
+			int w = mc.gameRenderer.mainRenderTarget().width, h = mc.gameRenderer.mainRenderTarget().height;
 			double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0 * adapt(mc)));
 			int tw = Math.max(16, (int) Math.round(w * q)), th = Math.max(16, (int) Math.round(h * q));
-			if (target == null) target = new TextureTarget("Testo live sky", tw, th, false);
+			if (target == null) target = new TextureTarget("Testo live sky", tw, th, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
 			else if (target.width != tw || target.height != th) target.resize(tw, th);
 			float seconds = testSeconds >= 0 ? (float) testSeconds : (float) ((System.nanoTime() - ORIGIN) / 1e9 % 3600.0);
-			float day = day(mc.level.getDayTime());
+			float day = day(mc.level.getOverworldClockTime());
 			GpuTextureView small = target.getColorTextureView();
 			if (day < 1f) draw("night", s.colors, s.night, seconds, 1f, small, true);
 			if (day > 0f) draw("day", s.colors, s.day, seconds, day, small, day >= 1f);
@@ -209,20 +214,20 @@ final class LiveSky {
 			try {
 				mv.scale(SkyboxRenderer.boxDistance(mc) / 100f);
 				float alpha = Math.max(0.35f, Math.min(1f, rain)); // rain: the grey of the game shines through
-				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(mv,
+				GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(mv),
 						new Vector4f(1f / w, 1f / h, alpha, 1f), new Vector3f(), new Matrix4f());
-				RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+				RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(com.mojang.blaze3d.PrimitiveTopology.QUADS);
 				GpuBuffer indices = quads.getBuffer(36);
 				try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky",
-						mc.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
-						mc.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
+						mc.gameRenderer.mainRenderTarget().getColorTextureView(), Optional.empty(),
+						mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
 					pass.setPipeline(pipeline("show"));
 					RenderSystem.bindDefaultUniforms(pass);
 					pass.setUniform("DynamicTransforms", transform);
 					pass.bindTexture("Sampler0", small, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-					pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024));
+					pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024).slice());
 					pass.setIndexBuffer(indices, quads.type());
-					pass.drawIndexed(0, 0, 36, 1);
+					pass.drawIndexed(36, 1, 0, 0, 0);
 				}
 			} finally {
 				mv.popMatrix();
@@ -247,10 +252,10 @@ final class LiveSky {
 
 	private static void renderDome(Minecraft mc, Spec s, float rain) {
 		double seconds = testSeconds >= 0 ? testSeconds : (System.nanoTime() - ORIGIN) / 1e9 % 3600.0;
-		float day = day(mc.level.getDayTime());
+		float day = day(mc.level.getOverworldClockTime());
 		// as fine as the screen (60 % as always counts as full quality)
 		double q = Math.max(0.25, Math.min(1.0, PackMixerConfig.settings().liveSkyQuality / 100.0));
-		int size = Math.max(512, Math.min(2816, (int) Math.round(mc.getMainRenderTarget().height * 2.85 * q / 128) * 128 + 128));
+		int size = Math.max(512, Math.min(2816, (int) Math.round(mc.gameRenderer.mainRenderTarget().height * 2.85 * q / 128) * 128 + 128));
 		if (day < 1f) NIGHT.update(s, seconds, size, testSeconds >= 0);
 		if (day > 0f) DAY.update(s, seconds, size, testSeconds >= 0);
 		Matrix4fStack mv = RenderSystem.getModelViewStack();
@@ -287,18 +292,18 @@ final class LiveSky {
 
 	private static void draw(String kind, int[] colors, float[] v, float seconds, float alpha, GpuTextureView to, boolean clear) {
 		Matrix4f m = numbers(colors, v);
-		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrix(),
+		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(RenderSystem.getModelViewMatrixCopy(),
 				new Vector4f(seconds, 0f, alpha, 0f), rest(v), m);
-		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(com.mojang.blaze3d.PrimitiveTopology.QUADS);
 		GpuBuffer indices = quads.getBuffer(36);
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky " + kind,
-				to, clear ? OptionalInt.of(0xFF000000) : OptionalInt.empty())) {
+				to, clear ? Optional.of(new Vector4f(0f, 0f, 0f, 1f)) : Optional.empty())) {
 			pass.setPipeline(pipeline(kind));
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", transform);
-			pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024));
+			pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024).slice());
 			pass.setIndexBuffer(indices, quads.type());
-			pass.drawIndexed(0, 0, 36, 1);
+			pass.drawIndexed(36, 1, 0, 0, 0);
 		}
 	}
 

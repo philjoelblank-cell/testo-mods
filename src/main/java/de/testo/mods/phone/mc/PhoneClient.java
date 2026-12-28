@@ -86,7 +86,7 @@ public final class PhoneClient {
         de.testo.mods.phone.ui.SkinHeads.defaultSkin = PhoneClient::defaultSkinPng;
         service = new FaceTimeService(r -> Minecraft.getInstance().execute(r), store, delegating, Boolean.getBoolean("testohd.autotest") ? new Relay.Memory() : new Relay.Ntfy(), PhoneClient::lookup);
         phone = new PhoneUI(service);
-        camera = new CameraCapture(() -> Minecraft.getInstance().setScreen(new PhoneScreen(phone, holder, renderer)));
+        camera = new CameraCapture(() -> Minecraft.getInstance().gui.setScreen(new PhoneScreen(phone, holder, renderer)));
         phone.setCamera(camera);
         notifications = new Notifications(service, PhoneKeys.INSTANCE::openKeyName);
 
@@ -96,12 +96,12 @@ public final class PhoneClient {
             @Override public void onMessage(FaceTimeService.User from, String text) {
                 if (!enabled()) return;
                 Minecraft mc = Minecraft.getInstance();
-                if (!(mc.screen instanceof PhoneScreen)) notifications.message(from.uuid, from.username, text);
+                if (!(mc.gui.screen() instanceof PhoneScreen)) notifications.message(from.uuid, from.username, text);
                 playUi(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.6f);
             }
 
             @Override public void onCallEnded(String reason) {
-                if (!(Minecraft.getInstance().screen instanceof PhoneScreen)) notifications.info("FaceTime", reason);
+                if (!(Minecraft.getInstance().gui.screen() instanceof PhoneScreen)) notifications.info("FaceTime", reason);
             }
         });
 
@@ -113,6 +113,7 @@ public final class PhoneClient {
         ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(this::firstStart));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
             camera.cancel(mc, false);
+            video.restore(mc);
             if(service.snap!=null)service.snap.leave();
             service.endCall();
             holder.reset();
@@ -122,13 +123,13 @@ public final class PhoneClient {
         // phone in the left hand while playing (the mouse stays on the camera) + banners
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("testo_mods", "phone"), (graphics, deltaTracker) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (!enabled() || mc.screen instanceof PhoneScreen || HudHide.hidden(mc) || camera.isCapturing()) return;
+            if (!enabled() || mc.gui.screen() instanceof PhoneScreen || HudHide.hidden(mc) || camera.isCapturing()) return;
             if(phone.walking()!=null){
-                graphics.drawString(mc.font,phone.walking().walkHint(),8,8,0xFFFFFFFF,true);
+                graphics.text(mc.font,phone.walking().walkHint(),8,8,0xFFFFFFFF,true);
                 return;
             }
             renderer.render(graphics, phone, holder, graphics.guiWidth(), graphics.guiHeight(), -1, -1, false);
-            if (service.videoReady() && !holder.isOut() && mc.screen == null && mc.getOverlay()==null
+            if (service.videoReady() && !holder.isOut() && mc.gui.screen() == null && mc.gui.overlay()==null
                     && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")))
                 callHud(new McGfx(graphics,mc.font),graphics.guiWidth(),graphics.guiHeight());
             notifications.render(new McGfx(graphics, mc.font), graphics.guiWidth(), System.currentTimeMillis());
@@ -192,37 +193,37 @@ public final class PhoneClient {
         if (!enabled()) return;
         start(mc);
         notifications.clear();
-        mc.setScreen(new PhoneScreen(phone, holder, renderer));
+        mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
     }
 
     private final GameVideo video = new GameVideo();
     public static boolean cameraZoom(double amount){
         var c=instance;
-        return c!=null&&c.phone!=null&&c.phone.walking()!=null&&Minecraft.getInstance().screen==null&&c.phone.walking().zoom(amount);
+        return c!=null&&c.phone!=null&&c.phone.walking()!=null&&Minecraft.getInstance().gui.screen()==null&&c.phone.walking().zoom(amount);
     }
     public static boolean cameraInput(int button) {
         PhoneClient c = instance;
-        if(c!=null&&c.phone!=null&&c.phone.walking()!=null&&Minecraft.getInstance().screen==null){
+        if(c!=null&&c.phone!=null&&c.phone.walking()!=null&&Minecraft.getInstance().gui.screen()==null){
             if(button==0)c.phone.walking().shutter();
             else if(button==1)c.phone.exitSnap();
             else return false;
             return true;
         }
-        if (c == null || c.camera == null || !c.camera.isCapturing() || Minecraft.getInstance().screen != null) return false;
+        if (c == null || c.camera == null || !c.camera.isCapturing() || Minecraft.getInstance().gui.screen() != null) return false;
         if (button == 0) c.camera.shutter();
         else if (button == 1) c.camera.cancel(Minecraft.getInstance(), true);
         else return false;
         return true;
     }
 
-    public static void worldPass(net.minecraft.client.DeltaTracker delta, boolean before) {
+    public static void worldPass() {
         PhoneClient c = instance;
-        if (c == null || c.camera == null || c.video.nested()) return;
+        if (c == null || c.camera == null) return;
         Minecraft mc = Minecraft.getInstance();
         if (c.camera.isCapturing()) {
-            if (!before) c.camera.rendered(mc);
+            c.camera.rendered(mc);
         } else if (c.service.videoReady() || c.service.snap!=null && c.service.snap.camera)
-            c.video.world(mc,delta,c.service,before);
+            c.video.world(mc,c.service);
     }
 
     /** The game's default skin (Steve, Alex …) for a player without an own skin. */
@@ -269,9 +270,10 @@ public final class PhoneClient {
 
     private boolean walking;
     private void tick(Minecraft mc) {
+        video.prepare(mc,service);
         if (service.snap!=null && (service.snap.camera||service.snap.recorder.recording()) &&
-                (!enabled() || (!(mc.screen instanceof PhoneScreen) && !(service.snap.free && mc.screen==null)) || mc.player==null || !mc.player.isAlive()
-                || mc.getOverlay()!=null || mc.options.hideGui || (!mc.isWindowActive() && !Boolean.getBoolean("testohd.autotest"))
+                (!enabled() || (!(mc.gui.screen() instanceof PhoneScreen) && !(service.snap.free && mc.gui.screen()==null)) || mc.player==null || !mc.player.isAlive()
+                || mc.gui.overlay()!=null || HudHide.hidden(mc) || (!mc.isWindowActive() && !Boolean.getBoolean("testohd.autotest"))
                 || service.callState()!=FaceTimeService.CallState.IDLE || service.snap.recorder.mic()&&!service.snap.canMic())) {
             phone.exitSnap();
         }
@@ -288,7 +290,7 @@ public final class PhoneClient {
         service.tick();
         var app=phone.walking();
         if(app!=null){
-            if(mc.screen instanceof PhoneScreen){mc.setScreen(null);holder.reset();}
+            if(mc.gui.screen() instanceof PhoneScreen){mc.gui.setScreen(null);holder.reset();}
             walking=true;
             app.walkTick();
             while(PhoneKeys.INSTANCE.open.consumeClick())service.snap.free=false;
@@ -297,8 +299,8 @@ public final class PhoneClient {
         }
         if(walking){
             walking=false;
-            if(phone.snapVisible()&&mc.screen==null&&mc.player!=null&&mc.player.isAlive())
-                mc.setScreen(new PhoneScreen(phone,holder,renderer));
+            if(phone.snapVisible()&&mc.gui.screen()==null&&mc.player!=null&&mc.player.isAlive())
+                mc.gui.setScreen(new PhoneScreen(phone,holder,renderer));
         }
         camera.tick(mc);
         if (camera.isCapturing()) {
@@ -311,7 +313,7 @@ public final class PhoneClient {
         // The cursor is never freed without this key, so PvP is never interrupted.
         boolean ringing = service.callState() == FaceTimeService.CallState.INCOMING;
         while (keys.open.consumeClick()) {
-            if (mc.screen != null) continue;
+            if (mc.gui.screen() != null) continue;
             if (ringing) { // answer: the phone comes into the hand with the call, you keep playing
                 service.acceptCall();
                 if (!holder.isOut() || holder.isPuttingAway()) {
@@ -323,18 +325,18 @@ public final class PhoneClient {
                 continue;
             }
             notifications.clear();
-            mc.setScreen(new PhoneScreen(phone, holder, renderer));
+            mc.gui.setScreen(new PhoneScreen(phone, holder, renderer));
         }
         // optional extra key: decline a call, or put the phone away straight from gameplay
         while (keys.close.consumeClick()) {
-            if (mc.screen != null) continue;
+            if (mc.gui.screen() != null) continue;
             if (service.callState() == FaceTimeService.CallState.INCOMING) service.declineCall();
             else holder.putAway();
         }
         // Restore normal play once the call connects. The phone key reopens controls.
         FaceTimeService.CallState cs = service.callState();
         if (cs == FaceTimeService.CallState.ACTIVE && lastCall != FaceTimeService.CallState.ACTIVE) {
-            if(mc.screen instanceof PhoneScreen)mc.setScreen(null);
+            if(mc.gui.screen() instanceof PhoneScreen)mc.gui.setScreen(null);
             holder.reset();
             outForCall=false;
         }
@@ -342,7 +344,7 @@ public final class PhoneClient {
         lastCall = cs;
         if (outForCall && service.callState() == FaceTimeService.CallState.IDLE && service.recentCallEnd() == null) {
             outForCall = false;
-            if (!(mc.screen instanceof PhoneScreen)) holder.putAway();
+            if (!(mc.gui.screen() instanceof PhoneScreen)) holder.putAway();
         }
         if (service.callState() == FaceTimeService.CallState.INCOMING) {
             if (ringTicks++ % 40 == 0) playUi(SoundEvents.NOTE_BLOCK_BELL.value(), 1.0f);

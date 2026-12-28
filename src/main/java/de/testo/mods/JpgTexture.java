@@ -43,7 +43,7 @@ final class JpgTexture extends ReloadableTexture {
 
 	/** While the trailer runs its pictures are unpacked one by one, so no scene has to wait; afterwards they go again. */
 	static void tick(Minecraft mc) {
-		if (mc.screen instanceof TrailerScreen t) {
+		if (mc.gui.screen() instanceof TrailerScreen t) {
 			lastTrailer = System.nanoTime();
 			if (!t.shows("skies")) return;
 			int n = next;
@@ -61,7 +61,7 @@ final class JpgTexture extends ReloadableTexture {
 			lastTrailer = 0;
 			next = 0;
 		}
-		if (KNOWN.isEmpty() || mc.screen instanceof TrailerScreen) return;
+		if (KNOWN.isEmpty() || mc.gui.screen() instanceof TrailerScreen) return;
 		long gone = System.nanoTime() - CosModels.KEEP; // sky pictures no menu showed for a while
 		KNOWN.entrySet().removeIf(e -> {
 			if (e.getValue() > gone) return false;

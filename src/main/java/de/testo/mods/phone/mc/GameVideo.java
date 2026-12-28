@@ -4,35 +4,44 @@ import com.mojang.blaze3d.platform.NativeImage;
 import de.testo.mods.phone.FaceTimeService;
 import de.testo.mods.phone.ui.Photo;
 import net.minecraft.client.CameraType;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import java.util.concurrent.CompletableFuture;
 
 /** A portrait from the world pass, before HUD, messages, the phone or inventory are drawn. */
 final class GameVideo {
-    private boolean inFrontPass, busy;
+    private CameraType restore;
+    private boolean busy;
     private long next, serial;
     private final Photo.LiveRate rate=new Photo.LiveRate();
     private int lastEpoch=-1;
     private static boolean allowed(Minecraft mc, FaceTimeService svc) {
         return PhoneClient.enabled() && ((svc.videoReady() && svc.shareVideo) ||
-                (svc.snap!=null && svc.snap.camera && (mc.screen instanceof PhoneScreen || svc.snap.free && mc.screen==null) && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
+                (svc.snap!=null && svc.snap.camera && (mc.gui.screen() instanceof PhoneScreen || svc.snap.free && mc.gui.screen()==null) && svc.callState()==FaceTimeService.CallState.IDLE)) && mc.level != null
             && mc.player != null && mc.player.isAlive() && mc.getCameraEntity() == mc.player
-            && mc.getOverlay() == null && (mc.screen == null || mc.screen instanceof PhoneScreen)
-            && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !mc.options.hideGui;
+            && mc.gui.overlay() == null && (mc.gui.screen() == null || mc.gui.screen() instanceof PhoneScreen)
+            && (mc.isWindowActive() || Boolean.getBoolean("testohd.autotest")) && !HudHide.hidden(mc);
     }
-    boolean nested() { return inFrontPass; }
-
-    void world(Minecraft mc, DeltaTracker delta, FaceTimeService svc, boolean before) {
-        if (inFrontPass || !allowed(mc, svc)) return;
+    // 26.x extracts the frame before rendering. Change perspective only while the
+    // focused phone controls the camera. Never re-enter the renderer.
+    void prepare(Minecraft mc, FaceTimeService svc) {
+        if (allowed(mc,svc) && (mc.gui.screen() instanceof PhoneScreen || svc.snap!=null&&svc.snap.free)) {
+            if (restore == null) restore=mc.options.getCameraType();
+            boolean front = svc.snap!=null && svc.snap.camera ? svc.snap.front : svc.frontView;
+            CameraType view=front?CameraType.THIRD_PERSON_FRONT:CameraType.FIRST_PERSON;
+            if(mc.options.getCameraType()!=view)mc.options.setCameraType(view);
+        } else restore(mc);
+    }
+    void restore(Minecraft mc) {
+        if (restore!=null) {mc.options.setCameraType(restore);restore=null;}
+    }
+    void world(Minecraft mc,FaceTimeService svc) {
+        if(!allowed(mc,svc))return;
         var snap=svc.snap;
         boolean app=snap!=null && snap.camera && svc.callState()==FaceTimeService.CallState.IDLE;
-        boolean front=app?snap.front:svc.frontView;
-        CameraType view=front?CameraType.THIRD_PERSON_FRONT:CameraType.FIRST_PERSON;
-        boolean extra=(front||app) && mc.options.getCameraType()!=view;
+        if(app && mc.options.getCameraType()!=(snap.front?CameraType.THIRD_PERSON_FRONT:CameraType.FIRST_PERSON))return;
         long now = System.nanoTime();
-        if (before != extra || now < next) return;
+        if (now < next) return;
         if (busy && now < next + 2_000_000_000L) return;
         busy = true;
         long ticket = ++serial;
@@ -53,18 +62,10 @@ final class GameVideo {
         int zoom=app?snap.zoom:1;
         int cap=Math.min(smooth?rate.height():1080,svc.networkHeight());
         if(!app&&hd&&svc.networkHeight()<1080)next=Math.max(next,now+(svc.networkHeight()<=480?33333333L:16666667L));
-        boolean portrait = svc.frontView;
-        CameraType saved = mc.options.getCameraType();
+        boolean portrait = mc.options.getCameraType()==CameraType.THIRD_PERSON_FRONT;
         try {
-            // A second pass only for the selfie view. Restore camera before the player's normal render.
-            if (extra) {
-                inFrontPass = true;
-                mc.options.setCameraType(view);
-                mc.gameRenderer.updateCamera(delta);
-                mc.gameRenderer.renderLevel(delta);
-            }
             int factor = encoder!=null?1:Math.max(1, mc.getWindow().getHeight() / (app ? quality : hd ? cap : portrait ? 1080 : 720));
-            Screenshot.takeScreenshot(mc.getMainRenderTarget(), factor, image ->
+            Screenshot.takeScreenshot(mc.gameRenderer.mainRenderTarget(), factor, image ->
                 CompletableFuture.supplyAsync(() -> app ? snapFrame(image,ticket,quality,wide,budget,zoom,encoder,at) : encode(image, ticket, portrait, hd, cap)).whenComplete((frame, failure) ->
                     mc.execute(() -> {
                         if (ticket != serial) return;
@@ -89,12 +90,6 @@ final class GameVideo {
         } catch (RuntimeException failure) {
             busy = false;
             if(app){snap.leave();snap.notice="Kamera nicht verfügbar";}else svc.changeCamera(false,false);
-        } finally {
-            if (extra) {
-                inFrontPass = false;
-                mc.options.setCameraType(saved);
-                mc.gameRenderer.updateCamera(delta);
-            }
         }
     }
 

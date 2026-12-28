@@ -7,7 +7,6 @@ import com.mojang.blaze3d.systems.RenderPass;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
@@ -15,7 +14,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import java.util.OptionalDouble;
-import java.util.OptionalInt;
+import java.util.Optional;
 
 /**
  * One live sky (day or night) as a round picture of the whole dome above you. The expensive part, the clouds, is not
@@ -105,10 +104,10 @@ final class SkyDome {
 		close();
 		size = s;
 		for (int i = 0; i < 3; i++) {
-			sky[i] = new TextureTarget("Testo sky " + kind + i, s, s, false);
-			clouds[i] = new TextureTarget("Testo clouds " + kind + i, s, s, false);
+			sky[i] = new TextureTarget("Testo sky " + kind + i, s, s, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
+			clouds[i] = new TextureTarget("Testo clouds " + kind + i, s, s, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
 		}
-		raw = new TextureTarget("Testo clouds raw " + kind, s, s, false);
+		raw = new TextureTarget("Testo clouds raw " + kind, s, s, false, com.mojang.blaze3d.GpuFormat.RGBA8_UNORM);
 	}
 
 	void close() {
@@ -137,17 +136,17 @@ final class SkyDome {
 	private static void flat(String pipeline, TextureTarget to, GpuTextureView from, Vector4f mod, Vector3f rest, Matrix4f m, int y0, int y1) {
 		if (y1 <= y0) return;
 		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(), mod, rest, m);
-		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(com.mojang.blaze3d.PrimitiveTopology.QUADS);
 		GpuBuffer indices = quads.getBuffer(36);
-		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo sky " + pipeline, to.getColorTextureView(), OptionalInt.empty())) {
+		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo sky " + pipeline, to.getColorTextureView(), Optional.empty())) {
 			pass.setPipeline(LiveSky.pipeline(pipeline));
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", transform);
 			if (from != null) pass.bindTexture("Sampler0", from, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST));
 			pass.enableScissor(0, y0, to.width, y1 - y0);
-			pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024));
+			pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024).slice());
 			pass.setIndexBuffer(indices, quads.type());
-			pass.drawIndexed(0, 0, 6, 1);
+			pass.drawIndexed(6, 1, 0, 0, 0);
 		}
 	}
 
@@ -158,19 +157,19 @@ final class SkyDome {
 		v[9] = (float) (now - time[a]);
 		v[10] = (float) (now - time[second]);
 		v[11] = b < 0 ? 0 : (float) Math.max(0, Math.min(1, (now - time[a]) / Math.max(0.001, time[b] - time[a])));
-		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(view, new Vector4f((float) now, 0, alpha, 0), LiveSky.rest(v), LiveSky.numbers(spec.colors(), v));
-		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(VertexFormat.Mode.QUADS);
+		GpuBufferSlice transform = RenderSystem.getDynamicUniforms().writeTransform(new Matrix4f(view), new Vector4f((float) now, 0, alpha, 0), LiveSky.rest(v), LiveSky.numbers(spec.colors(), v));
+		RenderSystem.AutoStorageIndexBuffer quads = RenderSystem.getSequentialBuffer(com.mojang.blaze3d.PrimitiveTopology.QUADS);
 		GpuBuffer indices = quads.getBuffer(36);
-		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky", mc.getMainRenderTarget().getColorTextureView(),
-				OptionalInt.empty(), mc.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
+		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(() -> "Testo live sky", mc.gameRenderer.mainRenderTarget().getColorTextureView(),
+				Optional.empty(), mc.gameRenderer.mainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
 			pass.setPipeline(LiveSky.pipeline("dome_" + kind));
 			RenderSystem.bindDefaultUniforms(pass);
 			pass.setUniform("DynamicTransforms", transform);
 			TextureTarget[] t = {sky[a], clouds[a], sky[second], clouds[second]};
 			for (int i = 0; i < 4; i++) pass.bindTexture("Sampler" + i, t[i].getColorTextureView(), RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
-			pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024));
+			pass.setVertexBuffer(0, SkyboxRenderer.box(1024, 1024).slice());
 			pass.setIndexBuffer(indices, quads.type());
-			pass.drawIndexed(0, 0, 36, 1);
+			pass.drawIndexed(36, 1, 0, 0, 0);
 		}
 	}
 }
