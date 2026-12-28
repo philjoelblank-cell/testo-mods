@@ -4563,8 +4563,14 @@ public final class AutoTest {
 		}
 	}
 
+	private static boolean mixinsChecked;
+
 	static void tick(Minecraft mc) {
 		if (!ENABLED) return;
+		if (!mixinsChecked) { // once: does every mixin of this mod really reach the game here?
+			mixinsChecked = true;
+			MixinCheck.run();
+		}
 		if (trailerFrame >= 0) { // recording the trailer: one picture per 1/60 s of trailer time
 			if (mc.screen instanceof TrailerScreen && TrailerScreen.renderedFrame == trailerFrame) {
 				captureFrame(mc);
