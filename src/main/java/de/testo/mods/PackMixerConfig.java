@@ -20,7 +20,7 @@ import java.util.Map;
 public final class PackMixerConfig {
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
-	public static final String OUTPUT_PACK_NAME = "Testo Styles Output";
+	public static final String OUTPUT_PACK_NAME = "Testo Mods Output"; // own name: Testo Styles keeps its "Testo Styles Output"
 	/** Name of the output pack before 1.13 (removed when found). */
 	public static final String OLD_OUTPUT_PACK_NAME = "Testohd Styles" + " Output";
 

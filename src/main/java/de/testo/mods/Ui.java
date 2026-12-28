@@ -77,13 +77,13 @@ public final class Ui {
 	}
 
 	/** Brand name in the headers. */
-	public static final String BRAND = "TESTO STYLES";
+	public static final String BRAND = "TESTO MODS";
 
 	/** "TESTO STYLES | SUBTITLE" brand text in the header. */
 	public static void brand(GuiGraphics g, int x, int y, String subtitle) {
-		UiKit.text(g, UiKit.F.B, "Testo Styles", x, y + 3.5f, UiKit.TEXT);
+		UiKit.text(g, UiKit.F.B, "Testo Mods", x, y + 3.5f, UiKit.TEXT);
 		if (subtitle.isEmpty()) return;
-		UiKit.text(g, UiKit.F.B, subtitle, x + UiKit.width(UiKit.F.B, "Testo Styles") + 6, y + 3.5f, UiKit.accent2());
+		UiKit.text(g, UiKit.F.B, subtitle, x + UiKit.width(UiKit.F.B, "Testo Mods") + 6, y + 3.5f, UiKit.accent2());
 	}
 
 	/** Credit top-left of the screen. */

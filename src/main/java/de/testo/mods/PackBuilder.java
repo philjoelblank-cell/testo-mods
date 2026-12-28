@@ -100,9 +100,9 @@ public final class PackBuilder {
 			if (apply) try {
 				long t = System.nanoTime();
 				int files = build(categories, sel, library != null ? library : PackLibrary.scan());
-				PackMixerClient.LOGGER.info("Testo Styles: {} files put together in {} ms", files, (System.nanoTime() - t) / 1_000_000);
+				PackMixerClient.LOGGER.info("Testo Mods: {} files put together in {} ms", files, (System.nanoTime() - t) / 1_000_000);
 			} catch (Exception e) {
-				PackMixerClient.LOGGER.error("Testo Styles: building the pack failed", e);
+				PackMixerClient.LOGGER.error("Testo Mods: building the pack failed", e);
 			}
 			Minecraft.getInstance().execute(() -> {
 				try {
@@ -187,7 +187,7 @@ public final class PackBuilder {
 		save(out.resolve("pack.mcmeta"), """
 				{
 				  "pack": {
-				    "description": {"translate": "packmixer.pack.desc.output", "fallback": "Testo Styles"},
+				    "description": {"translate": "packmixer.pack.desc.output", "fallback": "Testo Mods"},
 				    "min_format": %d,
 				    "max_format": %d
 				  }

@@ -84,7 +84,7 @@ public final class QuickReload {
 		if (!(mc.getOverlay() instanceof LoadingOverlay o)) {
 			if (System.nanoTime() - started > 500_000_000L || in) {
 				ours = false;
-				if (in) PackMixerClient.LOGGER.info("Testo Styles: textures reloaded in {} ms", (System.nanoTime() - started) / 1_000_000);
+				if (in) PackMixerClient.LOGGER.info("Testo Mods: textures reloaded in {} ms", (System.nanoTime() - started) / 1_000_000);
 			}
 			return;
 		}

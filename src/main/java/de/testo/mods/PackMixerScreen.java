@@ -563,7 +563,7 @@ public class PackMixerScreen extends Screen implements Backdrop.Still {
 			PackBuilder.buildAndApply(categories, selection, library);
 			dirty = false;
 			if (PackMixerConfig.settings().chatMessageOnApply && this.minecraft.player != null) {
-				this.minecraft.gui.getChat().addMessage(Component.literal("[Testo Styles] ").withStyle(ChatFormatting.LIGHT_PURPLE)
+				this.minecraft.gui.getChat().addMessage(Component.literal("[Testo Mods] ").withStyle(ChatFormatting.LIGHT_PURPLE)
 						.append(Component.translatable("packmixer.applied", selection.size()).withStyle(ChatFormatting.WHITE)));
 			}
 		} else {
