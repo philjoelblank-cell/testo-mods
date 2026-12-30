@@ -34,6 +34,7 @@ public final class Capes {
 	private static final int PER_TICK = 8;
 
 	public static void apply(Entity e, AvatarRenderState state) {
+		if (PackMixerClient.MODS_ONLY) return; // Testo Mods has no cosmetics: it does not ship the cape pictures either
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		String id = Cosmetics.of(e.getUUID()).cape();
@@ -49,6 +50,7 @@ public final class Capes {
 
 	/** The picture of this cape at this time, or null while it is still being unpacked (that starts here). */
 	static Identifier frame(String id, long time) {
+		if (PackMixerClient.MODS_ONLY) return null;
 		Cape c = want(id);
 		if (c.uploaded == 0) return null;
 		return name(id, Math.min(c.uploaded - 1, (int) Math.floorMod(time, Cosmetics.CAPE_FRAMES)));
