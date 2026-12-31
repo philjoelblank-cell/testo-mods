@@ -1,0 +1,68 @@
+name: Publish Testo Mods 1.1.2
+on:
+  push:
+    branches: ['release/1.1.2']
+permissions:
+  actions: read
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check tested files and publish together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1.1
+          get() {
+            test "$(gh run view $1 --json headSha,conclusion --jq '[.headSha,.conclusion]|join(" ")')" = "$2 success"
+            gh run download $1 -n testo-mods -D jars
+          }
+          get 52869643029 3c43ccd7c55d4eafda0c72e56226ee3eb5e662f5
+          get 52869646882 bea1371afefa8b8da6cbece598213bc53600eff8
+          rm -f jars/*-sources.jar; ls -la jars; sha256sum jars/*
+          printf '%s\n' testo-mods-1.1.2{,+mc26.2}.jar | sort > expected
+          ls jars | sort | diff -u expected -
+          for f in jars/*.jar; do
+            unzip -p "$f" fabric.mod.json > m.json
+            test "$(jq -r .version m.json | sed 's/+.*//')" = 1.1.2
+            jq -r '"\(.version) minecraft \(.depends.minecraft)"' m.json
+          done
+          unzip -p jars/testo-mods-1.1.2.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("1.21.11")'
+          unzip -p jars/testo-mods-1.1.2+mc26.2.jar fabric.mod.json | jq -e '.depends.minecraft|tostring|contains("26.2")'
+          cat > notes.md <<'END'
+          ## Testo Mods 1.1.2 für Fabric
+
+          Die Mods aus Testo Styles plus das Testo-Handy, ohne Texturen und Cosmetics. Made by Testo.
+
+          - **Mace-Effekte schärfer:** Die Ringe sind scharf und weich statt pixelig, auch beim Ausblenden. Große Lichter schneiden keine eckigen Löcher mehr in andere Effekte.
+          - Große Lichter der Mace-Effekte (Supernova, Burst, Säulen, Blitze) gehen weich in den Boden über statt mit einer harten Kante.
+          - Live-Himmel nach oben: keine eckigen Wolken und keine Striche mehr, die alle zur Mitte laufen.
+          - Neue Himmelbilder im Menü aus den echten Live-Himmeln.
+          - Weniger Meldungen im Log: Testo Mods versucht keine Umhang-Bilder mehr zu laden.
+
+          Bei aktiviertem Auto-Update den Download abwarten und Minecraft neu starten. Für eine manuelle Installation die alte JAR löschen und die passende Datei in den mods-Ordner legen (Fabric + Fabric API):
+
+          - Minecraft 1.21.11: `testo-mods-1.1.2.jar`
+          - Minecraft 26.2: `testo-mods-1.1.2+mc26.2.jar`
+
+          Nicht zusammen mit Testo Styles benutzen – dort sind die Mods schon drin.
+          END
+          retry() { for i in 1 2 3 4 5; do "$@" && return 0; sleep 6; done; return 1; }
+          for id in $(retry gh api "repos/$GH_REPO/releases?per_page=30" --jq '.[] | select(.draft and .tag_name=="v1.1.2") | .id'); do
+            retry gh api -X DELETE "repos/$GH_REPO/releases/$id"
+          done
+          gh release create v1.1.2 --target 3c43ccd7c55d4eafda0c72e56226ee3eb5e662f5 --draft --title "Testo Mods v1.1.2" --notes-file notes.md jars/testo-mods-1.1.2{,+mc26.2}.jar
+          retry sh -c "gh release view v1.1.2 --json assets --jq '.assets[].name' | sort | diff -u expected -"
+          retry gh release download v1.1.2 -D staged --clobber
+          for file in staged/*.jar; do cmp "$file" "jars/$(basename "$file")"; done
+          retry gh release edit v1.1.2 --draft=false --latest
+          for i in {1..10}; do
+            gh api "repositories/$GITHUB_REPOSITORY_ID/releases?per_page=30" --jq '.[] | select(.tag_name=="v1.1.2" and .draft==false and .prerelease==false) | .assets[] | select(.state=="uploaded" and .size>0 and .browser_download_url!=null) | .name' | sort > live
+            if diff -u expected live && test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = v1.1.2; then cat live; exit 0; fi
+            sleep 5
+          done
+          exit 1
